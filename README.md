@@ -1,48 +1,65 @@
 <div align="center">
 
-# BigTimeFM
+# BIGTIMEFM
 
-**Dein Webradio. Direkt auf deinem Desktop.**
+### Dein Radio. Dein Desktop.
 
-Ein schlanker Linux-Player für BigTimeFM – mit Livestream, aktuellem Titel und Sendeplan in einer klaren, modernen Oberfläche.
+Ein moderner Desktop-Player für BigTimeFM – höre live, entdecke das Programm und behalte den aktuellen Titel im Blick.
+
+<br>
+
+[![Linux](https://img.shields.io/badge/Linux-x86__64-orange?logo=linux&logoColor=white)](#installation)
+[![Version](https://img.shields.io/badge/Version-1.1.0-blue)](../../releases)
+[![Download](https://img.shields.io/badge/Download-Releases-success)](../../releases/latest)
+
+<br>
+
+<img src="docs/screenshots/bigtimefm-dark.webp" width="48%" alt="BigTimeFM – dunkles Design">
+<img src="docs/screenshots/bigtimefm-light.webp" width="48%" alt="BigTimeFM – helles Design">
 
 </div>
 
-<p align="center">
-  <img src="docs/screenshots/radio-dark.webp" alt="BigTimeFM im dunklen Design" width="49%">
-  <img src="docs/screenshots/radio-light.webp" alt="BigTimeFM im hellen Design" width="49%">
-</p>
+---
 
-## Funktionen
+## Das Wichtigste auf einen Blick
 
-- BigTimeFM-Livestream hören
-- Aktuellen Titel und Interpret sehen
-- Sendeplan und Titelverlauf öffnen
-- Zwischen hellem und dunklem Design wechseln
+- **Live hören** – BigTimeFM direkt auf deinem Linux-Desktop.
+- **Alles im Blick** – aktueller Titel, Interpret und Sendeplan.
+- **Dein Stil** – helles oder dunkles Design mit wählbarer Akzentfarbe.
 
 ## Installation
 
-**Debian, Ubuntu, Linux Mint und Kali Linux**
+<div align="center">
+
+### Die aktuelle Version herunterladen
+
+<a href="../../releases/latest"><strong>Zu den BigTimeFM Releases</strong></a>
+
+</div>
+
+Für Debian, Ubuntu, Linux Mint und Kali Linux das `.deb`-Paket aus dem aktuellen Release herunterladen und installieren:
 
 ```bash
 sudo apt install ./bigtimefm_1.1.0_amd64.deb
 ```
 
-**AppImage**
+Oder die AppImage-Datei ausführbar machen und starten:
 
 ```bash
 chmod +x BigTimeFM-x86_64.AppImage
 ./BigTimeFM-x86_64.AppImage
 ```
 
-## Ausprobieren
-
-Lade die aktuelle Version im Bereich **Releases** herunter.
+> [!IMPORTANT]
+> **Bitte ausschließlich Dateien aus dem GitHub-Bereich [Releases](../../releases/latest) herunterladen.**
+>
+> Dateien, die an anderer Stelle im Repository oder in Entwicklungsordnern liegen, sind keine regulären Downloads. Dabei handelt es sich teilweise um fehlgeschlagene bzw. unvollständige Build-Ergebnisse. Sie sind nicht zur Installation gedacht.
 
 ---
 
 <div align="center">
 
-**BigTimeFM — Einfach einschalten und zuhören.**
+**BIGTIMEFM**  
+*Einfach einschalten und genießen.*
 
 </div>
