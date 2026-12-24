@@ -1,13 +1,6 @@
 name: BIGTIMEFM CI/CD
 
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-    paths-ignore:
-      - "README.md"
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
