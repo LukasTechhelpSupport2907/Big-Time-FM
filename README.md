@@ -1,65 +1,39 @@
-<div align="center">
-
 # BIGTIMEFM
 
-### Dein Radio. Dein Desktop.
+<p align="center">
+  <strong>Dein Musikplayer für den Desktop.</strong>
+</p>
 
-Ein moderner Desktop-Player für BigTimeFM.
-
-[![Version](https://img.shields.io/badge/Version-1.2.0-blue)](../../releases)
-[![Linux](https://img.shields.io/badge/Platform-Linux-orange?logo=linux&logoColor=white)](#installation)
-[![Downloads](https://img.shields.io/badge/Downloads-GitHub%20Releases-success)](../../releases)
-
-</div>
+<p align="center">
+  <a href="https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases">Downloads</a>
+  ·
+  <a href="https://github.com/LukasTechhelpSupport2907/Big-Time-FM/issues">Fehler melden</a>
+</p>
 
 ---
 
-## Einblicke
+## Screenshots
 
-Die Bilder in diesem Bereich werden automatisch aus dem Ordner `docs/` übernommen. Bilder können hinzugefügt, ausgetauscht oder entfernt werden, ohne ihre Namen manuell in der README einzutragen.
-
-<!-- DOCS-IMAGES:START -->
-<!-- DOCS-IMAGES:END -->
+<!-- DOCS-SCREENSHOTS:START -->
+<!-- Dieser Bereich wird automatisch aus docs/screenshots/ aktualisiert. -->
+<!-- DOCS-SCREENSHOTS:END -->
 
 ---
 
 ## Installation
 
-Die offiziellen Installationsdateien findest du ausschließlich im [GitHub-Releases-Bereich](../../releases).
+Lade die aktuelle Version ausschließlich über die **[GitHub Releases](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases)** herunter.
 
-### Debian, Ubuntu, Linux Mint und Kali Linux
-
-Lade das aktuelle `.deb`-Paket aus dem Release herunter und installiere es:
+Installiere anschließend das passende `.deb`-Paket, zum Beispiel unter Debian, Ubuntu, Linux Mint oder Kali Linux:
 
 ```bash
-cd ~/Downloads
-sudo apt install ./bigtimefm_1.2.0_amd64.deb
+sudo apt install ./bigtimefm_VERSION_amd64.deb
 ```
 
-Passe den Dateinamen an das tatsächlich heruntergeladene Paket an.
+## Updates
 
-### Aktualisieren
+Lade die neueste Version aus den [Releases](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases) herunter und installiere sie über die vorhandene Version.
 
-Eine vorhandene Installation kann normalerweise direkt aktualisiert werden:
+## Hinweis
 
-```bash
-sudo apt install ./bigtimefm_1.2.0_amd64.deb
-```
-
-Eine vorherige Deinstallation ist in der Regel nicht erforderlich.
-
----
-
-> [!IMPORTANT]
-> **Bitte ausschließlich die Installationsdateien aus dem offiziellen GitHub-Releases-Bereich verwenden.**
->
-> Andere Dateien im Repository sind Projekt- und Entwicklungsdateien und nicht automatisch als Installationspakete vorgesehen.
-
----
-
-<div align="center">
-
-**BIGTIMEFM**  
-*Einfach einschalten und genießen.*
-
-</div>
+Bitte verwende für Installation und Updates ausschließlich die Dateien aus dem GitHub-Releases-Bereich. Andere Dateien im Repository sind Entwicklungs- bzw. Build-Dateien und nicht als fertige Downloads vorgesehen.
