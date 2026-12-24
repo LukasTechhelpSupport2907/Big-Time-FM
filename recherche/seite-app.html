@@ -1,0 +1,171 @@
+﻿<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BigTimeFM App</title>
+    <meta name="description" content="Die BigTimeFM App f&uuml;r Windows mit integriertem Player, Discord Status und Schnellzugriff auf wichtige Bereiche.">
+
+    <link rel="shortcut icon" href="../assets/img/favicon.png" type="image/png">
+    <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="assets/css/font-awesome.min.css">
+
+    
+    <link rel="stylesheet" href="assets/css/app-modern.css?v=1.0">
+
+</head>
+<body>
+    <div class="app-facelift">
+
+        <header class="app-topbar">
+            <div class="container">
+                <a href="https://bigtimefm.de" aria-label="Zur BigTimeFM Startseite">
+                    <img class="app-logo" src="https://backend.bigtimefm.de/api/?output=logo_white" alt="BigTimeFM Logo">
+                </a>
+            </div>
+        </header>
+
+        <section class="app-hero">
+            <div class="container">
+                <span class="hero-kicker">BigTimeFM Windows App</span>
+                <h1>Hol dir BigTimeFM auf deinen Desktop</h1>
+                <p class="hero-text">Integrierter Player, Discord-Status und direkter Zugriff auf die wichtigsten Bereiche. Alles in einer schnellen Windows-App.</p>
+
+                <div class="hero-actions">
+                    <a href="./setup.exe" target="_blank" class="btn-app btn-app-primary"><i class="fa fa-download"></i> Jetzt installieren</a>
+                    <a href="https://discord.com/invite/x2zNnaEthP" target="_blank" class="btn-app btn-app-ghost"><i class="fa fa-comments"></i> Discord Server</a>
+                </div>
+
+                <div class="hero-meta">
+                    <span><strong>System:</strong> Windows</span>
+                    <span><strong>Install:</strong> In wenigen Minuten</span>
+                    <span><strong>Update:</strong> Laufend gepflegt</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="app-section">
+            <div class="container">
+                <p class="section-kicker">Funktionen</p>
+                <h2 class="section-title">Was die App mitbringt</h2>
+
+                <div class="feature-list">
+                    <article class="feature-item">
+                        <span class="feature-icon"><i class="fa fa-desktop"></i></span>
+                        <div class="feature-body">
+                            <h3>Integrierter Player</h3>
+                            <p>Der Player ist direkt eingebaut und speichert automatisch deine Lautst&auml;rkeeinstellung.</p>
+                        </div>
+                    </article>
+
+                    <article class="feature-item">
+                        <span class="feature-icon"><i class="fa fa-gamepad"></i></span>
+                        <div class="feature-body">
+                            <h3>Discord Status</h3>
+                            <p>Zeige BigTimeFM direkt in Discord als deinen aktuellen Status an.</p>
+                        </div>
+                    </article>
+
+                    <article class="feature-item">
+                        <span class="feature-icon"><i class="fa fa-link"></i></span>
+                        <div class="feature-body">
+                            <h3>Schnellzugriff</h3>
+                            <p>Direkter Zugriff auf Sendeplan, Wunschbox, Tracklist und weitere wichtige Bereiche.</p>
+                        </div>
+                    </article>
+
+                    <article class="feature-item">
+                        <span class="feature-icon"><i class="fa fa-refresh"></i></span>
+                        <div class="feature-body">
+                            <h3>Einfaches Setup</h3>
+                            <p>Download starten, installieren und sofort lossenden. Ohne komplizierte Einrichtung.</p>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="security-note">
+                    <p>
+                        <strong>Hinweis:</strong> Bei der Meldung "Der Computer wurde durch Windows gesch&uuml;tzt" handelt es sich um einen allgemeinen Sicherheitshinweis von Windows.
+                        Die Anwendung ist virenfrei. Einen Bericht findest du
+                        <a href="https://www.virustotal.com/gui/url/e05000517b1f826234d02c92eb372884380fadb1015d5b5d7e40fde4c36b98ba" target="_blank" rel="noopener">hier</a>.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="install-section">
+            <div class="container">
+                <p class="section-kicker">Installationsanleitung</p>
+                <h2 class="section-title">Schritt f&uuml;r Schritt</h2>
+
+                <div class="install-grid" id="installGrid">
+                    <button type="button" class="install-card" data-full="assets/images/anleitung/Schritt_eins.png" aria-label="Schritt 1 anzeigen">
+                        <img src="assets/images/anleitung/Schritt_eins.png" alt="Installationsschritt 1">
+                        <span class="step-label">Schritt 1</span>
+                    </button>
+                    <button type="button" class="install-card" data-full="assets/images/anleitung/Schritt_zwei.png" aria-label="Schritt 2 anzeigen">
+                        <img src="assets/images/anleitung/Schritt_zwei.png" alt="Installationsschritt 2">
+                        <span class="step-label">Schritt 2</span>
+                    </button>
+                    <button type="button" class="install-card" data-full="assets/images/anleitung/Schritt_drei.png" aria-label="Schritt 3 anzeigen">
+                        <img src="assets/images/anleitung/Schritt_drei.png" alt="Installationsschritt 3">
+                        <span class="step-label">Schritt 3</span>
+                    </button>
+                    <button type="button" class="install-card" data-full="assets/images/anleitung/Schritt_vier.png" aria-label="Schritt 4 anzeigen">
+                        <img src="assets/images/anleitung/Schritt_vier.png" alt="Installationsschritt 4">
+                        <span class="step-label">Schritt 4</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <div class="image-overlay" id="imageOverlay" aria-hidden="true">
+            <button type="button" class="overlay-close" id="overlayClose" aria-label="Schlie&szlig;en">&times;</button>
+            <img id="overlayImage" src="" alt="Vergr&ouml;&szlig;erte Anleitung">
+        </div>
+
+    </div>
+
+    <script>
+    (function () {
+        var overlay = document.getElementById('imageOverlay');
+        var overlayImage = document.getElementById('overlayImage');
+        var overlayClose = document.getElementById('overlayClose');
+        var cards = document.querySelectorAll('.install-card');
+
+        function openOverlay(src) {
+            overlayImage.src = src;
+            overlay.classList.add('open');
+            overlay.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeOverlay() {
+            overlay.classList.remove('open');
+            overlay.setAttribute('aria-hidden', 'true');
+            overlayImage.src = '';
+        }
+
+        cards.forEach(function (card) {
+            card.addEventListener('click', function () {
+                openOverlay(card.getAttribute('data-full'));
+            });
+        });
+
+        overlayClose.addEventListener('click', closeOverlay);
+
+        overlay.addEventListener('click', function (event) {
+            if (event.target === overlay) {
+                closeOverlay();
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && overlay.classList.contains('open')) {
+                closeOverlay();
+            }
+        });
+    })();
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,17 @@
+https://backend.bigtimefm.de/api/?output=mainlogo -> 200 image/png 40386
+https://backend.bigtimefm.de/api/?output=logo -> 200 image/png 141254
+https://bigtimefm.de/ -> 200 text/html; charset=UTF-8 54318
+https://bigtimefm.de/team -> 200 text/html; charset=UTF-8 55115
+https://bigtimefm.de/bewerben -> 404 text/html; charset=UTF-8 54318
+https://bigtimefm.de/bewerbung -> 404 text/html; charset=UTF-8 54318
+https://bigtimefm.de/jobs -> 404 text/html; charset=UTF-8 54318
+https://bigtimefm.de/mitmachen -> 404 text/html; charset=UTF-8 54318
+https://bigtimefm.de/about -> 404 text/html; charset=UTF-8 54318
+https://bigtimefm.de/ueber-uns -> 404 text/html; charset=UTF-8 54318
+https://bigtimefm.de/sendeplan -> 200 text/html; charset=UTF-8 44836
+https://bigtimefm.de/app -> 200 text/html; charset=UTF-8 7995
+https://bigtimefm.de/kontakt -> 404 text/html; charset=UTF-8 54318
+https://bigtimefm.de/partner -> 404 text/html; charset=UTF-8 54318
+https://bigtimefm.de/../assets/img/favicon.png -> 200 image/png 2291
+https://bigtimefm.de/../assets/img/logo_white.png -> 200 image/png 35172
+https://bigtimefm.de/assets/img/favicon.png -> 200 image/png 2291
