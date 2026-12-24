@@ -1,57 +1,40 @@
 #!/usr/bin/env python3
-"""Aktualisiert die Screenshot-Galerie in README.md anhand von docs/screenshots/."""
-
+"""Generiert den README-Bildbereich ausschließlich aus docs/screenshots/."""
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-SCREENSHOTS_DIR = ROOT / "docs" / "screenshots"
+IMAGE_DIR = ROOT / "docs" / "screenshots"
 README = ROOT / "README.md"
-
 START = "<!-- DOCS-SCREENSHOTS:START -->"
 END = "<!-- DOCS-SCREENSHOTS:END -->"
-IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
+EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
 
 def main():
     if not README.exists():
-        raise SystemExit("README.md wurde nicht gefunden.")
-
-    README.parent.mkdir(parents=True, exist_ok=True)
-    SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
-
-    images = sorted(
-        p for p in SCREENSHOTS_DIR.rglob("*")
-        if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
-    )
-
-    gallery = []
-    if images:
-        for image in images:
-            relative = image.relative_to(ROOT).as_posix()
-            alt = re.sub(r"[-_]+", " ", image.stem).strip()
-            gallery.append(f'![{alt}]({relative})')
-            gallery.append("")
-    else:
-        gallery.append("_Noch keine Screenshots vorhanden. Lege Bilder in `docs/screenshots/` ab._")
-
+        raise SystemExit("README.md fehlt.")
+    IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+    files = sorted(p for p in IMAGE_DIR.rglob("*")
+                   if p.is_file() and p.suffix.lower() in EXTENSIONS)
+    body = []
+    for path in files:
+        rel = path.relative_to(ROOT).as_posix()
+        alt = re.sub(r"[-_]+", " ", path.stem).strip()
+        body.extend([f"![{alt}]({rel})", ""])
+    if not body:
+        body = ["_Noch keine Screenshots in `docs/screenshots/` vorhanden._"]
     content = README.read_text(encoding="utf-8")
     if START not in content or END not in content:
-        raise SystemExit("Die Screenshot-Markierungen fehlen in README.md.")
-
-    replacement = START + "\n" + "\n".join(gallery).rstrip() + "\n" + END
-    updated = re.sub(
-        re.escape(START) + r".*?" + re.escape(END),
-        lambda _: replacement,
-        content,
-        count=1,
-        flags=re.DOTALL,
-    )
-
+        raise SystemExit(
+            "README.md braucht die Marker "
+            f"{START} und {END}. Siehe README_SCREENSHOTS_SETUP.md."
+        )
+    new_block = START + "\n" + "\n".join(body).rstrip() + "\n" + END
+    updated = re.sub(re.escape(START) + r".*?" + re.escape(END),
+                     lambda _: new_block, content, count=1, flags=re.S)
     if updated != content:
         README.write_text(updated, encoding="utf-8")
-        print(f"README aktualisiert: {len(images)} Screenshot(s) gefunden.")
-    else:
-        print(f"README ist aktuell: {len(images)} Screenshot(s) gefunden.")
+    print(f"{len(files)} Screenshot(s) in README eingetragen.")
 
 if __name__ == "__main__":
     main()

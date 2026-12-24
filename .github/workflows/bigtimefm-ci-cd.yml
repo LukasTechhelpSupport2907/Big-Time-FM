@@ -1,0 +1,142 @@
+name: BIGTIMEFM CI/CD
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore:
+      - "README.md"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bigtimefm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Code-Prüfung
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Rust installieren
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Linux-Abhängigkeiten installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libpulse-dev libxkbcommon-dev libwayland-dev libx11-dev
+
+      - name: Formatierung prüfen
+        run: cargo fmt --all -- --check
+
+      - name: Kompilierung prüfen
+        run: cargo check --locked
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked
+
+  build-deb:
+    name: Linux AMD64 Paket bauen
+    needs: quality
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Rust installieren
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build-Abhängigkeiten installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libpulse-dev libxkbcommon-dev libwayland-dev libx11-dev dpkg-dev
+
+      - name: Version prüfen
+        id: version
+        shell: bash
+        run: |
+          VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME#v}" != "$VERSION" ]]; then
+            echo "Tag $GITHUB_REF_NAME passt nicht zur Cargo.toml-Version $VERSION"
+            exit 1
+          fi
+
+      - name: Release-Binary bauen
+        run: cargo build --release --locked
+
+      - name: Debian-Paket erstellen
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          PKG="pkg-root"
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/share/applications" "$PKG/usr/share/icons/hicolor/256x256/apps"
+          install -m 0755 target/release/bigtimefm "$PKG/usr/bin/bigtimefm"
+          install -m 0644 packaging/bigtimefm.desktop "$PKG/usr/share/applications/bigtimefm.desktop"
+          install -m 0644 packaging/bigtimefm.png "$PKG/usr/share/icons/hicolor/256x256/apps/bigtimefm.png"
+          cat > "$PKG/DEBIAN/control" <<EOF
+          Package: bigtimefm
+          Version: ${APP_VERSION}
+          Section: sound
+          Priority: optional
+          Architecture: amd64
+          Maintainer: BIGTIMEFM
+          Description: Desktop-Player für das Webradio BigTimeFM
+           Native Linux-Anwendung zum Abspielen des BigTimeFM-Webradios.
+          Depends: libc6, libasound2, libpulse0, libx11-6, libxkbcommon0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libegl1, libgl1
+          EOF
+          dpkg-deb --build --root-owner-group "$PKG" "bigtimefm_${APP_VERSION}_amd64.deb"
+          dpkg-deb --info "bigtimefm_${APP_VERSION}_amd64.deb"
+          dpkg-deb --contents "bigtimefm_${APP_VERSION}_amd64.deb"
+
+      - name: Build-Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: bigtimefm-linux-amd64
+          path: bigtimefm_*_amd64.deb
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: GitHub Release veröffentlichen
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: bigtimefm_*_amd64.deb
+
+  screenshots:
+    name: README Screenshot-Galerie
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Screenshot-Galerie aktualisieren
+        run: python3 scripts/update_readme_screenshots.py
+
+      - name: README committen
+        run: |
+          if ! git diff --quiet -- README.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README.md
+            git commit -m "docs: update README screenshot gallery"
+            git push
+          fi
