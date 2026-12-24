@@ -1,6 +1,7 @@
 https://backend.bigtimefm.de/api/?output=mainlogo -> 200 image/png 40386
 https://backend.bigtimefm.de/api/?output=logo -> 200 image/png 141254
 https://bigtimefm.de/ -> 200 text/html; charset=UTF-8 54318
+https://bigtimefm.de/karriere -> 200 text/html; charset=UTF-8 33981
 https://bigtimefm.de/team -> 200 text/html; charset=UTF-8 55115
 https://bigtimefm.de/bewerben -> 404 text/html; charset=UTF-8 54318
 https://bigtimefm.de/bewerbung -> 404 text/html; charset=UTF-8 54318

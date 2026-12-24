@@ -1,4 +1,5 @@
 ../assets/img/favicon.png
+../assets/img/levy/levy_mic.png
 ../assets/img/levy/levy_pointing.png
 ../assets/img/logo_white.png
 ../assets/img/partner/alexa_v4.png
