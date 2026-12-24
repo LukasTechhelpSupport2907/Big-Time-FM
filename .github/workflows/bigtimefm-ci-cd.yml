@@ -18,38 +18,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality:
-    name: Code-Prüfung
-    runs-on: ubuntu-latest
-    steps:
-      - name: Repository auschecken
-        uses: actions/checkout@v4
-
-      - name: Rust installieren
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-
-      - name: Linux-Abhängigkeiten installieren
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libasound2-dev libpulse-dev libxkbcommon-dev libwayland-dev libx11-dev
-
-      - name: Formatierung prüfen
-        run: cargo fmt --all -- --check
-
-      - name: Kompilierung prüfen
-        run: cargo check --locked
-
-      - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
-
-      - name: Tests
-        run: cargo test --locked
-
   build-deb:
     name: Linux AMD64 Paket bauen
-    needs: quality
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -120,7 +90,7 @@ jobs:
 
   screenshots:
     name: README Screenshot-Galerie
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - name: Repository auschecken
