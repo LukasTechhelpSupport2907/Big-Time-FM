@@ -8,7 +8,7 @@ get() { curl -sSL --max-time 30 -A "$UA" -o "$2" -w "$1 -> %{http_code} %{conten
 for a in mainlogo logo; do get "https://backend.bigtimefm.de/api/?output=$a" "assets/brand/api-$a"; done
 get https://bigtimefm.de/ recherche/start.html
 grep -oE 'href="[^"#]+"' recherche/start.html | sed 's/href="//;s/"$//' | sort -u > recherche/links.txt
-for p in team bewerben bewerbung jobs mitmachen about ueber-uns sendeplan app kontakt partner; do get "https://bigtimefm.de/$p" "recherche/seite-$p.html"; done
+for p in karriere team bewerben bewerbung jobs mitmachen about ueber-uns sendeplan app kontakt partner; do get "https://bigtimefm.de/$p" "recherche/seite-$p.html"; done
 grep -oE '(src|href|content)="[^"]+\.(png|svg|webp|jpg|jpeg|ico)[^"]*"' recherche/*.html | sed -E 's/.*="//;s/"$//' | sort -u > recherche/bilder.txt
 i=0
 grep -iE 'logo|icon|brand' recherche/bilder.txt | head -12 | while read -r u; do
