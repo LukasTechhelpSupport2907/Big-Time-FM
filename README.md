@@ -4,92 +4,70 @@
 
 ### Dein Radio. Dein Desktop.
 
-**Version 1.2.0**
+Ein moderner Desktop-Player für BigTimeFM – höre live, entdecke das Programm und behalte den aktuellen Titel im Blick.
 
-Ein moderner Desktop-Player für BigTimeFM – höre live Radio und behalte die wichtigsten Informationen zum Programm direkt auf deinem Linux-Desktop im Blick.
+<br>
 
-[Offizielle Releases](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases) · [Projekt auf GitHub](https://github.com/LukasTechhelpSupport2907/Big-Time-FM) · [BigTimeFM Website](https://bigtimefm.de/app/)
+[![Linux](https://img.shields.io/badge/Linux-x86__64-orange?logo=linux&logoColor=white)](#installation)
+[![Version](https://img.shields.io/badge/Version-1.2.0-blue)](../../releases)
+[![Download](https://img.shields.io/badge/Download-Releases-success)](../../releases/latest)
+
+<br>
+
+<img src="docs/screenshots/bigtimefm-dark.webp" width="48%" alt="BigTimeFM – dunkles Design">
+<img src="docs/screenshots/bigtimefm-light.webp" width="48%" alt="BigTimeFM – helles Design">
 
 </div>
 
 ---
 
-## Über BIGTIMEFM
+## Das Wichtigste auf einen Blick
 
-BIGTIMEFM bringt den BigTimeFM-Stream auf deinen Linux-Desktop. Die Anwendung bietet einen direkten Zugang zum Radioprogramm und stellt Informationen rund um den laufenden Titel übersichtlich dar.
-
-### Highlights
-
-- **Live-Radio** – BigTimeFM direkt auf dem Desktop hören.
-- **Now Playing** – Informationen zum aktuellen Titel im Blick behalten.
-- **Programm entdecken** – den Sendeplan im Blick behalten.
-- **Individuelles Erscheinungsbild** – helles oder dunkles Design und eine wählbare Akzentfarbe.
-
----
+- **Live hören** – BigTimeFM direkt auf deinem Linux-Desktop.
+- **Alles im Blick** – aktueller Titel, Interpret und Sendeplan.
+- **Dein Stil** – helles oder dunkles Design mit wählbarer Akzentfarbe.
 
 ## Installation
 
-### Debian, Ubuntu, Linux Mint und Kali Linux
+<div align="center">
 
-1. Öffne die [offizielle Release-Seite](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases).
-2. Wähle **BIGTIMEFM 1.2.0**.
-3. Lade das passende `.deb`-Paket für dein System herunter.
-4. Öffne ein Terminal im Download-Ordner und installiere das Paket:
+### Die aktuelle Version herunterladen
+
+<a href="../../releases/latest"><strong>Zu den BigTimeFM Releases</strong></a>
+
+</div>
+
+Für Debian, Ubuntu, Linux Mint und Kali Linux das `.deb`-Paket aus dem aktuellen Release herunterladen und installieren:
 
 ```bash
-cd ~/Downloads
 sudo apt install ./bigtimefm_1.2.0_amd64.deb
 ```
 
-Falls der heruntergeladene Dateiname abweicht, passe den Paketnamen im Befehl entsprechend an.
-
-### AppImage
-
-Wenn das Release zusätzlich eine AppImage-Datei enthält, kannst du sie so starten:
+Oder die AppImage-Datei ausführbar machen und starten, sofern sie im Release angeboten wird:
 
 ```bash
-cd ~/Downloads
-chmod +x ./BigTimeFM-1.2.0-x86_64.AppImage
+chmod +x BigTimeFM-1.2.0-x86_64.AppImage
 ./BigTimeFM-1.2.0-x86_64.AppImage
 ```
 
-Verwende diesen Weg nur, wenn eine entsprechende AppImage-Datei tatsächlich im Release angeboten wird.
+### Update installieren
 
----
-
-## Aktualisieren
-
-Wenn bereits eine ältere BIGTIMEFM-Version installiert ist, kannst du das neue `.deb`-Paket direkt darüber installieren. Eine vorherige Deinstallation ist normalerweise nicht erforderlich:
+Wenn bereits eine ältere Version installiert ist, kannst du das neue `.deb`-Paket direkt installieren. Eine vorherige Deinstallation ist normalerweise nicht nötig:
 
 ```bash
-cd ~/Downloads
 sudo apt install ./bigtimefm_1.2.0_amd64.deb
 ```
 
-Die Paketverwaltung aktualisiert die vorhandene Installation.
+> [!IMPORTANT]
+> **Bitte ausschließlich Dateien aus dem GitHub-Bereich [Releases](../../releases/latest) herunterladen.**
+>
+> Dateien, die an anderer Stelle im Repository oder in Entwicklungsordnern liegen, sind keine regulären Downloads. Dabei handelt es sich teilweise um fehlgeschlagene bzw. unvollständige Build-Ergebnisse. Sie sind nicht zur Installation gedacht.
 
 ---
-
-## Wichtiger Hinweis zu Downloads
-
-**Bitte lade Installationsdateien ausschließlich aus dem offiziellen GitHub-Releases-Bereich herunter.**
-
-Die Versionsordner und sonstigen Dateien im Quellcode-Repository sind Entwicklungsdateien. Sie können Zwischenstände, unvollständige oder fehlgeschlagene Build-Ergebnisse enthalten und sind nicht automatisch zur Installation geeignet.
-
-Nur die im jeweiligen Release ausdrücklich bereitgestellten Dateien sind als offizielle Downloads vorgesehen.
-
----
-
-## Projektlinks
-
-- [Alle BIGTIMEFM-Releases](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases)
-- [Quellcode-Repository](https://github.com/LukasTechhelpSupport2907/Big-Time-FM)
-- [BIGTIMEFM Website](https://bigtimefm.de/app/)
 
 <div align="center">
 
-**BIGTIMEFM 1.2.0**
-
+**BIGTIMEFM**  
 *Einfach einschalten und genießen.*
 
 </div>
