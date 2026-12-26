@@ -63,6 +63,7 @@ jobs:
       - name: Installer bauen
         shell: pwsh
         run: |
+          choco install nsis -y --no-progress | Out-Null
           New-Item -ItemType Directory -Force out\windows | Out-Null
           & "C:\Program Files (x86)\NSIS\makensis.exe" /INPUTCHARSET UTF8 /DVERSION=2.0.0 windows\installer.nsi
           if ($LASTEXITCODE -ne 0) { exit 1 }
