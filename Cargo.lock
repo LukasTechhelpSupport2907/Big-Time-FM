@@ -351,6 +351,7 @@ dependencies = [
  "tray-icon",
  "ureq",
  "windows-sys 0.60.2",
+ "winit",
  "winresource",
 ]
 

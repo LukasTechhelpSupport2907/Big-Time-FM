@@ -390,16 +390,17 @@ impl Output {
             sound: player.sound.clone(),
             generation,
         };
-        // Standardweg (PipeWire/PulseAudio), sonst direkt ALSA
+        // Standardweg des Systems (PulseAudio, WASAPI, AAudio)
         let first = cpal::default_host();
         let name = first.id().to_string();
-        let ((stream, rate), name) = match open_on(first, source_rate, &feed) {
-            Ok(s) => (s, name),
-            Err(e) => {
-                let alsa = cpal::host_from_id(cpal::HostId::Alsa).map_err(|_| format!("Audio: {e}"))?;
-                (open_on(alsa, source_rate, &feed).map_err(|e| format!("Audio: {e}"))?, "ALSA".into())
-            }
-        };
+        let opened = open_on(first, source_rate, &feed).map(|s| (s, name));
+        // Linux ohne Tonserver: direkt ALSA
+        #[cfg(target_os = "linux")]
+        let opened = opened.or_else(|_| {
+            let alsa = cpal::host_from_id(cpal::HostId::Alsa).map_err(|e| e.to_string())?;
+            open_on(alsa, source_rate, &feed).map(|s| (s, "ALSA".to_string())).map_err(|e| e.to_string())
+        });
+        let ((stream, rate), name) = opened.map_err(|e| format!("Audio: {e}"))?;
         Ok(Self { queue: feed.queue, error: feed.error, source_rate, rate, position: 0.0, name, _stream: stream })
     }
 
