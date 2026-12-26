@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=BigTimeFM
+Comment=Webradio BigTimeFM hören
+Exec=bigtimefm
+Icon=bigtimefm
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=Radio;Musik;Stream;
+StartupWMClass=bigtimefm

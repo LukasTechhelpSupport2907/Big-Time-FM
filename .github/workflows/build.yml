@@ -1,0 +1,143 @@
+name: App bauen und testen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [src/**, twitch/**, android/**, windows/**, packaging/**, assets/**, ci/**, Cargo.toml, Cargo.lock, build.rs, .github/workflows/build.yml]
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            twitch
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libpulse-dev libxkbcommon-dev libwayland-dev libx11-dev libwebkit2gtk-4.1-dev libgtk-3-dev xvfb xdotool imagemagick pulseaudio libxkbcommon-x11-0 libgl1-mesa-dri
+      - run: cargo test --release
+      - run: cargo build --release
+      - run: cargo build --release
+        working-directory: twitch
+      - run: sh packaging/linux.sh
+      - name: DEB installieren, fotografieren, deinstallieren
+        run: |
+          sudo apt-get install -y ./out/linux/*.deb
+          xvfb-run -s "-screen 0 1400x1000x24" bash ci/linux-shots.sh deb
+          sudo apt-get remove -y bigtimefm
+          test ! -e /usr/bin/bigtimefm
+      - name: AppImage fotografieren
+        run: xvfb-run -s "-screen 0 1400x1000x24" bash ci/linux-shots.sh appimage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux
+          path: |
+            out/linux/*.deb
+            out/linux/*.AppImage
+            out/shots
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            twitch
+      - run: cargo test --release
+      - run: cargo build --release
+      - run: cargo build --release
+        working-directory: twitch
+      - name: Installer bauen
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out\windows | Out-Null
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /INPUTCHARSET UTF8 /DVERSION=2.0.0 windows\installer.nsi
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item target\release\bigtimefm.exe out\windows\BigTimeFM.exe
+      - name: Installieren
+        shell: pwsh
+        run: |
+          Start-Process out\windows\BigTimeFM-Setup.exe -ArgumentList '/S' -Wait
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\BigTimeFM\bigtimefm.exe")) { throw "nicht installiert" }
+      - name: Software-OpenGL (nur für den Testrechner ohne Grafikkarte)
+        shell: pwsh
+        run: |
+          $rel = Invoke-RestMethod https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest -Headers @{Authorization="Bearer ${{ github.token }}"}
+          $url = ($rel.assets | Where-Object name -like '*release-msvc.7z').browser_download_url
+          Invoke-WebRequest $url -OutFile mesa.7z
+          7z x mesa.7z -omesa -y | Out-Null
+          Copy-Item mesa\x64\*.dll "$env:LOCALAPPDATA\Programs\BigTimeFM\"
+      - name: App starten und fotografieren
+        shell: pwsh
+        run: |
+          .\ci\windows-shot.ps1 -Name windows-start -Tab radio -Play
+          .\ci\windows-shot.ps1 -Name windows-sendeplan -Tab sendeplan
+          .\ci\windows-shot.ps1 -Name windows-team -Tab team
+          .\ci\windows-shot.ps1 -Name windows-optionen-hell -Tab optionen -Settings '{"theme":"Light","accent":"#d9366f"}'
+          .\ci\windows-shot.ps1 -Name windows-klang -Tab klang -Settings '{"logo":"sommer"}' -Play
+      - name: Deinstallieren
+        shell: pwsh
+        run: |
+          Remove-Item "$env:LOCALAPPDATA\Programs\BigTimeFM\*.dll"
+          Start-Process "$env:LOCALAPPDATA\Programs\BigTimeFM\Deinstallieren.exe" -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          if (Test-Path "$env:LOCALAPPDATA\Programs\BigTimeFM\bigtimefm.exe") { throw "nicht entfernt" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            out/windows
+            out/shots
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-ndk --locked
+      - name: APK bauen
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" >/dev/null || true
+          sh android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigniert
+          path: out/android/aligned.apk
+      - name: KVM freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Im Emulator testen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          script: bash ci/android-shots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android
+          path: |
+            out/android/BigTimeFM.apk
+            out/shots

@@ -1,0 +1,4 @@
+target/
+twitch/target/
+*.jks
+out/

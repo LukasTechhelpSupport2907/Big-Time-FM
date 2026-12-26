@@ -1,0 +1,18 @@
+[package]
+name = "bigtimefm-twitch"
+version = "2.0.0"
+edition = "2024"
+description = "Fenster mit dem offiziellen Twitch-Player für BigTimeFM"
+
+[dependencies]
+tao = "0.34"
+wry = "0.53"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+
+[profile.release]
+lto = true
+strip = true
+
+[workspace]
