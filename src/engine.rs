@@ -154,6 +154,7 @@ pub fn run_plan(dir: &Path, fresh: Option<&[Day]>, reload: bool, set: &Notify, n
     let _guard = PLAN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let path = dir.join("plan.json");
     let mut saved: Saved = settings::read_json(&path);
+    let before = serde_json::to_vec(&saved).unwrap_or_default();
     let loaded = if reload { load_days(&agent()).ok() } else { None };
     let mut notices = Vec::new();
     if let Some(days) = fresh.or(loaded.as_deref()) {
@@ -165,7 +166,10 @@ pub fn run_plan(dir: &Path, fresh: Option<&[Day]>, reload: bool, set: &Notify, n
         saved.log.insert(0, Logged { time: now.format("%d.%m.  %H:%M").to_string(), title: n.title.clone(), body: n.body.clone() });
     }
     saved.log.truncate(60);
-    settings::write_json(&path, &saved);
+    // Nur schreiben, wenn sich etwas geändert hat (läuft alle paar Sekunden)
+    if serde_json::to_vec(&saved).unwrap_or_default() != before {
+        settings::write_json(&path, &saved);
+    }
     (notices, plan::next_wake(&saved.plan, now, set))
 }
 
