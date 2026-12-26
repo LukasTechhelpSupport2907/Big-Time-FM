@@ -10,6 +10,21 @@ tap() { adb shell input tap $((W*$1/1000)) $((H*$2/1000)); sleep ${3:-3}; }
 snap() { adb exec-out screencap -p > "out/shots/android-$1.png"; }
 alive() { adb shell pidof de.bigtimefm.app >/dev/null || { echo "App abgestürzt ($1)"; adb logcat -d | grep -E 'FATAL|AndroidRuntime|RustPanic|panicked|bigtimefm|DEBUG' | tail -80; exit 1; }; }
 adb logcat -c
+# Startprobe: mehrmals frisch starten. Hängt die App, landet der Stacktrace im Protokoll.
+adb root >/dev/null 2>&1; adb wait-for-device
+haenger() {
+  adb logcat -d | grep -q 'ANR in de.bigtimefm' || return 0
+  echo "App hängt ($1)"
+  adb logcat -d | grep -E 'ANR in|Reason:|Load:|TOTAL|bigtimefm|Choreographer' | tail -60
+  adb shell 'cat /data/anr/*' | grep -A45 -E '^"|Cmd line: de.bigtimefm' | head -400
+  exit 1
+}
+for i in 1 2 3 4 5; do
+  adb shell am force-stop de.bigtimefm.app
+  adb shell am start -W -n de.bigtimefm.app/.MainActivity | grep -E 'Status|TotalTime' | tr '\n' ' '; echo " (Start $i)"
+  sleep 20; haenger "Start $i"; alive "Start $i"
+done
+adb shell am force-stop de.bigtimefm.app
 adb shell am start -W -n de.bigtimefm.app/.MainActivity
 sleep 20; alive start; snap radio
 # Wiedergabe: Leertaste
