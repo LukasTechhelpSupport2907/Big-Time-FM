@@ -324,6 +324,7 @@ impl Engine {
     }
 
     /// Ein Klick: herunterladen, prüfen, installieren.
+    #[cfg(not(target_os = "android"))]
     pub fn install_update(self: &Arc<Self>) {
         let update = {
             let mut m = self.model();
@@ -354,6 +355,16 @@ impl Engine {
             }
             me.poke();
         });
+    }
+
+    /// Android: Der Browser lädt die APK. Eine App, die selbst installieren darf,
+    /// stuft Play Protect eher als schädlich ein.
+    #[cfg(target_os = "android")]
+    pub fn install_update(self: &Arc<Self>) {
+        let Some(u) = self.model().update.clone() else { return };
+        platform::open_url(u.url(), || {});
+        self.model().update_status = "Der Browser lädt die neue Version. Danach die Datei antippen.".into();
+        self.poke();
     }
 
     fn plan(&self, days: Option<&[Day]>) {

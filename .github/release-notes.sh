@@ -20,10 +20,18 @@ Livestream, Sendeplan mit Erinnerungen, Equalizer und Twitch in einer App.
 | 🐧 Debian, Ubuntu, Kali | [**$DEB**]($D/$DEB) |
 | 🐧 Andere Linux-Systeme | [**BigTimeFM-x86_64.AppImage**]($D/BigTimeFM-x86_64.AppImage) |
 
-### ✨ Neu in dieser Version
+### 📝 Änderungen in dieser Version
 
 TEXT
-if [ -n "$PREV" ]; then git log --pretty='- %s' "$PREV..HEAD"; else git log -1 --pretty='- %s'; fi
+# Aus den Commit-Texten: Zeilen "Behoben: …", "Neu: …" und "Geändert: …"
+RANGE=${PREV:+$PREV..HEAD}
+LOG=$(git log --format=%B ${RANGE:--1})
+found=
+for kind in "Behoben:🐛 Behoben" "Neu:✨ Neu" "Geändert:🔧 Geändert"; do
+  lines=$(printf '%s\n' "$LOG" | sed -n "s/^${kind%%:*}: /- /p")
+  if [ -n "$lines" ]; then printf '**%s**\n\n%s\n\n' "${kind#*:}" "$lines"; found=1; fi
+done
+[ -n "$found" ] || git log --pretty='- %s' ${RANGE:--1}
 cat <<TEXT
 
 <details>

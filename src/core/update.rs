@@ -20,6 +20,13 @@ pub struct Update {
     sums: String,
 }
 
+impl Update {
+    /// Adresse der Datei, z. B. um sie im Browser zu laden
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+}
+
 fn numbers(v: &str) -> Option<Vec<u32>> {
     v.trim_start_matches('v').split('.').map(|p| p.parse().ok()).collect()
 }

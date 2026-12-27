@@ -24,7 +24,7 @@
 | 🎧 **Radio** | Livestream, aktueller Titel und Moderator, Equalizer, Schlaf-Timer |
 | 🗓️ **Sendeplan** | Erinnerung 10 Minuten vor der Sendung, Meldung bei neuen, verschobenen und abgesagten Sendungen |
 | 🟣 **Twitch** | Livestream in einem eigenen Fenster |
-| 🔄 **Updates** | Neue Versionen werden erkannt und auf Knopfdruck installiert |
+| 🔄 **Updates** | Neue Versionen werden erkannt; Windows und Linux installieren auf Knopfdruck, Android lädt über den Browser |
 | 🎨 **Aussehen** | Hell und dunkel, Akzentfarben, Logos zur Jahreszeit |
 | 🔔 **Hintergrund** | Läuft beim Schließen weiter, Steuerung über die Benachrichtigung |
 
