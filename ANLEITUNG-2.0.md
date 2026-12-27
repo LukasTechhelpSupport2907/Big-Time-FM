@@ -3,7 +3,7 @@
 Eine Rust-Codebasis für Linux, Windows und Android.
 
 ## Herunterladen
-Unter **Actions → App bauen und testen →** letzter grüner Lauf **→ Artifacts**:
+Am einfachsten über das [neueste Release](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases/latest). Ersatzweise unter **Actions → App bauen und testen →** letzter grüner Lauf **→ Artifacts**:
 `android` (APK), `windows` (Setup und EXE), `linux` (DEB und AppImage), jeweils mit Screenshots.
 
 ## Installieren

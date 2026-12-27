@@ -159,6 +159,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           path: in
@@ -169,13 +172,17 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
           mkdir out
-          cp in/windows/windows/BigTimeFM-Setup.exe in/linux/linux/*.deb in/linux/linux/*.AppImage out/
+          cp in/windows/windows/BigTimeFM-Setup.exe in/linux/linux/*.AppImage out/
+          # Fester Name, damit Links auf die neueste Datei gleich bleiben
+          cp in/linux/linux/*.deb out/bigtimefm_amd64.deb
           # Ohne festen Schlüssel wechselt die Signatur je Build: dann nicht als Update anbieten
           if [ "$HAS_KEY" = true ]; then apk=BigTimeFM.apk; else apk=BigTimeFM-Testschluessel.apk; fi
           cp in/android/android/BigTimeFM.apk "out/$apk"
           (cd out && sha256sum * > SHA256SUMS)
+          prev=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          sh .github/release-notes.sh "$BTFM_VERSION" "$apk" "$prev" > notes.md
           gh release create "v$BTFM_VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "BigTimeFM $BTFM_VERSION" --generate-notes
+            --title "📻 BigTimeFM $BTFM_VERSION" --notes-file notes.md
           if [ -n "$DISCORD_WEBHOOK" ]; then
             curl -sS -H 'Content-Type: application/json' "$DISCORD_WEBHOOK" \
               -d "{\"content\":\"Neue Version BigTimeFM $BTFM_VERSION: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$BTFM_VERSION\"}"
