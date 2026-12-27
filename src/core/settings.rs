@@ -67,6 +67,8 @@ pub struct Data {
     pub background: bool,
     pub autostart: bool,
     pub sidebar_open: bool,
+    /// Zuletzt gemeldete neue Version, damit die Meldung nur einmal kommt
+    pub update_seen: String,
 }
 
 impl Default for Data {
@@ -85,6 +87,7 @@ impl Default for Data {
             background: true,
             autostart: false,
             sidebar_open: true,
+            update_seen: String::new(),
         }
     }
 }

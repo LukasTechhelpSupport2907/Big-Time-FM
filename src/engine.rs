@@ -6,6 +6,7 @@ use crate::core::content::{self, Career, Group};
 use crate::core::plan::{self, Notice};
 use crate::core::schedule::{self, Day, Home, Show, date_of};
 use crate::core::settings::{self, Data, Notify};
+use crate::core::update::{self, Update};
 use crate::platform;
 use chrono::{Datelike, Local, NaiveDateTime};
 use serde::{Deserialize, Serialize};
@@ -37,6 +38,10 @@ pub struct Model {
     pub tracks: Vec<Track>,
     pub cover: Option<Arc<image::RgbaImage>>,
     pub cover_version: u64,
+    pub update: Option<Update>,
+    /// Fortschritt oder Fehler beim Aktualisieren, für die Anzeige
+    pub update_status: String,
+    updating: bool,
     pub schedule_error: Option<String>,
     pub log: Vec<Logged>,
     pub sleep_until: Option<Instant>,
@@ -208,6 +213,9 @@ impl Engine {
             tracks: Vec::new(),
             cover: None,
             cover_version: 0,
+            update: None,
+            update_status: String::new(),
+            updating: false,
             schedule_error: None,
             log: saved.log,
             sleep_until: None,
@@ -290,6 +298,64 @@ impl Engine {
         engine
     }
 
+    /// `manual`: Knopf in den Optionen, dann auch „nichts Neues“ melden.
+    pub fn check_update(self: &Arc<Self>, manual: bool) {
+        let me = self.clone();
+        std::thread::spawn(move || {
+            let found = update::check();
+            {
+                let mut m = me.model();
+                match found {
+                    Ok(Some(u)) => {
+                        if m.data.update_seen != u.version {
+                            m.data.update_seen = u.version.clone();
+                            platform::notify("Neue Version verfügbar", &format!("BigTimeFM {} kann installiert werden.", u.version));
+                            Engine::save_soon(&mut m);
+                        }
+                        m.update = Some(u);
+                    }
+                    Ok(None) if manual => m.update_status = "Du hast die neueste Version.".into(),
+                    Err(e) if manual => m.update_status = format!("Update-Prüfung nicht möglich: {e}"),
+                    _ => {}
+                }
+            }
+            me.poke();
+        });
+    }
+
+    /// Ein Klick: herunterladen, prüfen, installieren.
+    pub fn install_update(self: &Arc<Self>) {
+        let update = {
+            let mut m = self.model();
+            if m.updating {
+                return;
+            }
+            let Some(u) = m.update.clone() else { return };
+            m.updating = true;
+            m.update_status = "Wird heruntergeladen …".into();
+            u
+        };
+        let me = self.clone();
+        std::thread::spawn(move || {
+            let dir = platform::data_dir().join("update");
+            let result = update::download(&update, &dir).and_then(|path| {
+                me.save_now();
+                me.model().update_status = "Wird installiert …".into();
+                me.poke();
+                platform::install_update(&path)
+            });
+            {
+                let mut m = me.model();
+                m.updating = false;
+                m.update_status = match result {
+                    Ok(()) => "Bitte die Installation bestätigen.".into(),
+                    Err(e) => format!("Update fehlgeschlagen: {e}"),
+                };
+            }
+            me.poke();
+        });
+    }
+
     fn plan(&self, days: Option<&[Day]>) {
         let set = self.model().data.notify.clone();
         let (notices, _) = run_plan(&self.dir, days, false, &set, Local::now().naive_local());
@@ -304,12 +370,17 @@ impl Engine {
     }
 
     /// Jede halbe Sekunde: Wächter, Schlaf-Timer, Verlauf, Mediensteuerung, Erinnerungen.
-    fn tick_loop(&self) {
+    fn tick_loop(self: &Arc<Self>) {
+        let mut next_update = Instant::now() + Duration::from_secs(10);
         let mut media = platform::Media::new();
         let mut published = None;
         let mut last = Instant::now();
         let mut planned = Instant::now() - Duration::from_secs(60);
         loop {
+            if Instant::now() >= next_update {
+                next_update = Instant::now() + Duration::from_secs(6 * 3600);
+                self.check_update(false);
+            }
             std::thread::sleep(Duration::from_millis(250));
             let commands = media.commands();
             for command in commands {

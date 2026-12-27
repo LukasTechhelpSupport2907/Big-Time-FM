@@ -117,6 +117,38 @@ pub fn notify(title: &str, body: &str) {
     }
 }
 
+/// Startet die App gleich neu; kurz warten, bis diese Instanz beendet ist.
+#[cfg(not(windows))]
+fn restart(program: &std::path::Path) -> Result<(), String> {
+    std::process::Command::new("sh").args(["-c", "sleep 2; exec \"$0\""]).arg(program).spawn().map_err(|e| e.to_string())?;
+    std::process::exit(0);
+}
+
+#[cfg(windows)]
+pub fn install_update(file: &std::path::Path) -> Result<(), String> {
+    std::process::Command::new(file).args(["/S", "/RUN"]).spawn().map_err(|e| e.to_string())?;
+    std::process::exit(0);
+}
+
+#[cfg(not(windows))]
+pub fn install_update(file: &std::path::Path) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    if let Some(app) = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from) {
+        // Erst daneben ablegen, dann in einem Schritt ersetzen
+        let new = app.with_extension("neu");
+        std::fs::copy(file, &new).map_err(|e| format!("Ordner nicht beschreibbar: {e}"))?;
+        std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+        std::fs::rename(&new, &app).map_err(|e| e.to_string())?;
+        return restart(&app);
+    }
+    let program = std::env::current_exe().map_err(|e| e.to_string())?;
+    let ok = std::process::Command::new("pkexec").args(["apt-get", "install", "-y"]).arg(file).status().is_ok_and(|s| s.success());
+    if !ok {
+        return Err(format!("Installation abgebrochen. Von Hand: sudo apt install {}", file.display()));
+    }
+    restart(&program)
+}
+
 /// Öffnet eine Adresse im Browser; `failed` wird gerufen, wenn das nicht geht.
 pub fn open_url(url: &str, failed: impl FnOnce() + Send + 'static) {
     let url = url.to_string();

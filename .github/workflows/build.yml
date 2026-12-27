@@ -9,6 +9,8 @@ permissions:
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
+env:
+  BTFM_VERSION: 2.0.${{ github.run_number }}
 
 jobs:
   linux:
@@ -65,7 +67,7 @@ jobs:
         run: |
           choco install nsis -y --no-progress | Out-Null
           New-Item -ItemType Directory -Force out\windows | Out-Null
-          & "C:\Program Files (x86)\NSIS\makensis.exe" /INPUTCHARSET UTF8 /DVERSION=2.0.0 windows\installer.nsi
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /INPUTCHARSET UTF8 /DVERSION=$env:BTFM_VERSION windows\installer.nsi
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Copy-Item target\release\bigtimefm.exe out\windows\BigTimeFM.exe
       - name: Installieren
@@ -117,7 +119,14 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" >/dev/null || true
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/app.jks"
+            export KEYSTORE="$RUNNER_TEMP/app.jks"
+          fi
           sh android/build.sh
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYPASS: ${{ secrets.ANDROID_KEYPASS }}
       - uses: actions/upload-artifact@v4
         with:
           name: android-unsigniert
@@ -142,3 +151,32 @@ jobs:
           path: |
             out/android/BigTimeFM.apk
             out/shots
+
+  release:
+    needs: [linux, windows, android]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: in
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          mkdir out
+          cp in/windows/windows/BigTimeFM-Setup.exe in/linux/linux/*.deb in/linux/linux/*.AppImage out/
+          # Ohne festen Schlüssel wechselt die Signatur je Build: dann nicht als Update anbieten
+          if [ "$HAS_KEY" = true ]; then apk=BigTimeFM.apk; else apk=BigTimeFM-Testschluessel.apk; fi
+          cp in/android/android/BigTimeFM.apk "out/$apk"
+          (cd out && sha256sum * > SHA256SUMS)
+          gh release create "v$BTFM_VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "BigTimeFM $BTFM_VERSION" --generate-notes
+          if [ -n "$DISCORD_WEBHOOK" ]; then
+            curl -sS -H 'Content-Type: application/json' "$DISCORD_WEBHOOK" \
+              -d "{\"content\":\"Neue Version BigTimeFM $BTFM_VERSION: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$BTFM_VERSION\"}"
+          fi

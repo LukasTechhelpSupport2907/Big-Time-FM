@@ -2,7 +2,26 @@
 use super::*;
 
 impl App {
+    fn update_card(&mut self, ui: &mut Ui) {
+        let (update, status) = {
+            let m = self.engine.model();
+            (m.update.clone(), m.update_status.clone())
+        };
+        let Some(update) = update else { return };
+        let p = self.pal();
+        card(ui, p, "Neue Version", |ui| {
+            label(ui, format!("BigTimeFM {} ist verfügbar.", update.version), regular(14.0), self.accent);
+            if ui.button("Jetzt aktualisieren").clicked() {
+                self.engine.install_update();
+            }
+            if !status.is_empty() {
+                label(ui, status.clone(), regular(12.0), p.muted);
+            }
+        });
+    }
+
     pub(super) fn page(&mut self, ui: &mut Ui) {
+        self.update_card(ui);
         match self.tab {
             Tab::Radio => self.radio(ui),
             Tab::Sound => self.sound(ui),
@@ -366,7 +385,7 @@ impl App {
         }
         card(ui, p, "Folgen", |ui| self.link_row(ui, &SOCIAL));
         card(ui, p, "Rechtliches", |ui| self.link_row(ui, &[("Impressum", "/impressum"), ("Datenschutz", "/datenschutz")]));
-        label(ui, concat!("App-Version ", env!("CARGO_PKG_VERSION")), regular(12.0), p.muted);
+        label(ui, format!("App-Version {}", crate::core::update::VERSION), regular(12.0), p.muted);
     }
 
     fn more(&mut self, ui: &mut Ui) {
@@ -479,6 +498,19 @@ impl App {
                     self.engine.player.disconnect();
                 }
                 changed = true;
+            }
+        });
+        card(ui, p, "Updates", |ui| {
+            label(ui, format!("Installiert: {}", crate::core::update::VERSION), regular(14.0), p.muted);
+            if ui.button("Nach Updates suchen").clicked() {
+                self.engine.check_update(true);
+            }
+            let status = self.engine.model().update_status.clone();
+            if !status.is_empty() {
+                label(ui, status, regular(12.0), p.muted);
+            }
+            if crate::core::update::wanted().is_none() && ui.button("Download-Seite öffnen").clicked() {
+                crate::platform::open_url(crate::core::update::RELEASES, || {});
             }
         });
         self.notify_settings(ui);

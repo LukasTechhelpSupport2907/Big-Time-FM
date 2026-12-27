@@ -219,7 +219,8 @@ impl App {
     fn save_soon(&mut self) {
         let mut m = self.engine.model();
         let history = std::mem::take(&mut m.data.history);
-        m.data = Data { history, ..self.data.clone() };
+        let update_seen = std::mem::take(&mut m.data.update_seen);
+        m.data = Data { history, update_seen, ..self.data.clone() };
         Engine::save_soon(&mut m);
         drop(m);
         self.engine.player.set_volume(self.data.volume);

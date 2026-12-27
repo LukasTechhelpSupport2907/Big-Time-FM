@@ -94,6 +94,8 @@ public class MainActivity extends NativeActivity {
             }
         } else if (what.equals("twitch")) {
             startActivity(new Intent(this, TwitchActivity.class));
+        } else if (what.equals("install")) {
+            install(a.getString("path"));
         } else if (what.equals("notify")) {
             Notes.show(this, a.getString("title"), a.getString("body"));
         } else if (what.equals("background")) {
@@ -113,6 +115,21 @@ public class MainActivity extends NativeActivity {
                     .setNegativeButton("Abbrechen", null)
                     .show();
         }
+    }
+
+    /** Übergibt die geladene APK dem System; Android fragt selbst noch einmal nach. */
+    private void install(final String path) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    UpdateReceiver.install(getApplicationContext(), new java.io.File(path));
+                } catch (Exception e) {
+                    Log.w("BigTimeFM", "Update", e);
+                    UpdateReceiver.toast(getApplicationContext(), "Update fehlgeschlagen: " + e.getMessage());
+                }
+            }
+        }).start();
     }
 
     @Override

@@ -3,7 +3,7 @@
 #   cargo build --release && (cd twitch && cargo build --release)
 set -eu
 cd "$(dirname "$0")/.."
-VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+VERSION=${BTFM_VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)}
 OUT="$PWD/out/linux"
 rm -rf "$OUT"
 for root in "$OUT/deb" "$OUT/AppDir"; do

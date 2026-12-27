@@ -13,7 +13,7 @@ for abi in $ABIS; do
   cargo ndk -t "$abi" -P 26 -o "$OUT/lib" build --release --lib
 done
 "$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
-"$BT/aapt2" link -o "$OUT/unsigned.apk" -I "$JAR" --manifest android/AndroidManifest.xml --java "$OUT/gen" "$OUT/res.zip"
+"$BT/aapt2" link -o "$OUT/unsigned.apk" -I "$JAR" --manifest android/AndroidManifest.xml ${BTFM_VERSION:+--replace-version --version-name "$BTFM_VERSION" --version-code "$((${BTFM_VERSION##*.} + 100))"} --java "$OUT/gen" "$OUT/res.zip"
 javac -source 8 -target 8 -encoding utf-8 -nowarn -classpath "$JAR" -d "$OUT/classes" android/java/de/bigtimefm/app/*.java "$OUT/gen/de/bigtimefm/app/R.java"
 "$BT/d8" --release --min-api 26 --lib "$JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
 (cd "$OUT/dex" && zip -q "$OUT/unsigned.apk" classes.dex)

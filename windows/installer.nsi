@@ -1,6 +1,7 @@
 Unicode true
 !define NAME "BigTimeFM"
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\BigTimeFM"
+!include FileFunc.nsh
 Name "${NAME}"
 OutFile "..\out\windows\BigTimeFM-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\BigTimeFM"
@@ -37,6 +38,15 @@ Section
   WriteRegStr HKCU "${UNINST}" "Publisher" "BigTimeFM App"
   WriteRegStr HKCU "${UNINST}" "UninstallString" '"$INSTDIR\Deinstallieren.exe"'
 SectionEnd
+
+; Update aus der App heraus (/S /RUN): danach neu starten
+Function .onInstSuccess
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/RUN" $1
+  IfErrors +2
+  Exec '"$INSTDIR\bigtimefm.exe"'
+FunctionEnd
 
 Section "Uninstall"
   nsExec::Exec 'taskkill /IM bigtimefm.exe /F'

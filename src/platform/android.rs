@@ -34,6 +34,10 @@ pub fn open_url(url: &str, _failed: impl FnOnce() + Send + 'static) {
 pub fn open_twitch(_failed: impl FnOnce() + Send + 'static) {
     action(json!({"do": "twitch"}));
 }
+pub fn install_update(file: &std::path::Path) -> Result<(), String> {
+    action(json!({"do": "install", "path": file}));
+    Ok(())
+}
 pub fn ask_search() {
     action(json!({"do": "search"}));
 }
