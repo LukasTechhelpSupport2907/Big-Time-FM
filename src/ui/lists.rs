@@ -93,8 +93,13 @@ impl App {
         let now = chrono::Local::now().naive_local();
         let list = self.upcoming();
         let live = list.iter().find(|(start, ..)| *start <= now);
-        card(ui, p, if live.is_some() || self.status.as_ref().is_some_and(|s| s.live) { "Jetzt auf Sendung" } else { "Als Nächstes" }, |ui| {
+        let station_live = self.status.as_ref().is_some_and(|s| s.live);
+        card(ui, p, if live.is_some() || station_live { "Jetzt auf Sendung" } else { "Als Nächstes" }, |ui| {
             self.moderator(ui);
+            // Live ohne Eintrag im Plan: keine spätere Sendung als laufend ausgeben, sie steht unter „Demnächst“
+            if live.is_none() && station_live {
+                return;
+            }
             let Some((start, end, show)) = live.or(list.first()) else {
                 let text = if self.days.is_empty() { "Sendeplan wird geladen …" } else { "Gerade ist keine Sendung eingetragen." };
                 label(ui, text, regular(14.0), p.muted);
