@@ -163,7 +163,7 @@ impl App {
             self.play_button(ui, 54.0);
             self.stop_button(ui);
             ui.add_space(6.0);
-            let width = (ui.available_width() - if wide { 190.0 } else { 0.0 }).max(60.0);
+            let width = (ui.available_width() - if wide { 232.0 } else { 42.0 }).max(60.0);
             ui.allocate_ui_with_layout(vec2(width, 46.0), Layout::top_down(Align::LEFT), |ui| {
                 ui.set_width(width);
                 let (status, detail) = self.status_text();
@@ -179,9 +179,9 @@ impl App {
                 });
                 line(ui, detail, regular(13.0), p.muted);
             });
-            // Auf dem Telefon regeln die Lautstärketasten
-            if wide {
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                // Auf dem Telefon regeln die Lautstärketasten
+                if wide {
                     ui.spacing_mut().slider_width = 100.0;
                     let percent = format!("{:.0} %", self.data.volume * 100.0);
                     ui.allocate_ui_with_layout(vec2(40.0, 20.0), Layout::right_to_left(Align::Center), |ui| {
@@ -192,7 +192,62 @@ impl App {
                     if ui.add(slider).on_hover_text("Lautstärke").changed() {
                         self.save_soon();
                     }
+                }
+                self.speaker_button(ui);
+            });
+        });
+    }
+
+    /// Knopf unten im Player: über welches angeschlossene Gerät der Ton kommt.
+    fn speaker_button(&mut self, ui: &mut Ui) {
+        let p = self.pal();
+        let (rect, r) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
+        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Lautsprecher wählen"));
+        let hover = ui.ctx().animate_bool_with_time(r.id, r.hovered() || r.has_focus(), self.anim(0.15));
+        ui.painter().circle(rect.center(), 15.0, p.raised.gamma_multiply(0.5 + 0.5 * hover), Stroke::new(1.0, p.line));
+        let color = if self.data.output_device.is_empty() { p.text } else { self.accent };
+        icons::draw(ui.painter(), icons::Icon::Speaker, rect.center(), color);
+        let r = r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Lautsprecher wählen");
+
+        egui::Popup::menu(&r).show(|ui| {
+            ui.set_min_width(240.0);
+            ui.set_max_width(320.0);
+            // Liste im Hintergrund neu lesen, damit An- und Abstecken sichtbar wird
+            if self.speakers_read.is_none_or(|t| t.elapsed() > Duration::from_secs(2)) {
+                self.speakers_read = Some(Instant::now());
+                let (list, ctx) = (self.speakers.clone(), ui.ctx().clone());
+                std::thread::spawn(move || {
+                    let found = crate::audio::player::output_devices();
+                    *list.lock().unwrap() = Some(found);
+                    ctx.request_repaint();
                 });
+            }
+            ui.ctx().request_repaint_after(Duration::from_secs(2));
+            label(ui, "Ton ausgeben über", medium(12.0), p.muted);
+            let found = self.speakers.lock().unwrap().clone();
+            let chosen = self.data.output_device.clone();
+            let mut pick = None;
+            if ui.selectable_label(chosen.is_empty(), "Standard des Systems").clicked() {
+                pick = Some(String::new());
+            }
+            match &found {
+                None => {
+                    label(ui, "Suche Geräte …", regular(12.0), p.muted);
+                }
+                Some(names) => {
+                    for name in names {
+                        if ui.selectable_label(*name == chosen, name).clicked() {
+                            pick = Some(name.clone());
+                        }
+                    }
+                    if !chosen.is_empty() && !names.contains(&chosen) {
+                        label(ui, format!("{chosen} ist nicht angeschlossen, Ton läuft über den Standard."), regular(12.0), p.muted);
+                    }
+                }
+            }
+            if let Some(name) = pick {
+                self.data.output_device = name;
+                self.save_soon();
             }
         });
     }

@@ -197,6 +197,7 @@ impl Engine {
         let url = std::env::var("BTFM_STREAM").unwrap_or_else(|_| STREAM.into());
         let player = Player::new(url, data.volume, poke);
         player.sound.set(data.eq, data.boost);
+        player.set_device(&data.output_device);
         if data.preconnect {
             player.connect();
         }

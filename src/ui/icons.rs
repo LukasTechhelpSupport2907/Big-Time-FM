@@ -11,6 +11,7 @@ pub enum Icon {
     Sound,
     Team,
     Bell,
+    Speaker,
 }
 
 /// Zeichnet in ein 20x20-Feld um `c`.
@@ -56,6 +57,11 @@ pub fn draw(p: &Painter, icon: Icon, c: Pos2, color: Color32) {
         Icon::Bell => {
             p.add(Shape::line(vec![at(-8.0, 4.0), at(-6.0, 2.0), at(-5.5, -4.0), at(-3.0, -6.5), at(0.0, -7.5), at(3.0, -6.5), at(5.5, -4.0), at(6.0, 2.0), at(8.0, 4.0), at(-8.0, 4.0)], s));
             p.circle_filled(at(0.0, 7.0), 2.0, color);
+        }
+        Icon::Speaker => {
+            p.rect_stroke(Rect::from_min_max(at(-6.0, -8.5), at(6.0, 8.5)), 2.0, s, StrokeKind::Middle);
+            p.circle_filled(at(0.0, -4.5), 1.4, color);
+            p.circle_stroke(at(0.0, 2.5), 3.2, s);
         }
         Icon::Sliders => {
             p.circle_stroke(c, 3.0, s);

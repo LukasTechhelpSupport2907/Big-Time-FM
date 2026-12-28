@@ -68,6 +68,9 @@ pub struct App {
     engine: Arc<Engine>,
     /// Kopie der Einstellungen; Änderungen gehen mit `save_soon` an den Motor
     data: Data,
+    /// Zuletzt gefundene Ausgabegeräte
+    speakers: Arc<std::sync::Mutex<Option<Vec<String>>>>,
+    speakers_read: Option<Instant>,
     accent: Color32,
     dark: bool,
     system_reduced: bool,
@@ -147,6 +150,7 @@ impl App {
         let mut app = Self {
             engine, accent: theme::parse_hex(&data.accent).unwrap_or(theme::ACCENT), data, dark: true,
             system_reduced: platform::reduced_motion(), tab,
+            speakers: Arc::default(), speakers_read: None,
             days: Vec::new(), day: 0, day_label: String::new(), home: Home::default(), team: Vec::new(), career: Career::default(),
             log: Vec::new(), schedule_error: None, status: None, tracks: Vec::new(), title: String::new(), logo: None,
             open_failed: Arc::default(), cover: None, cover_version: 0, search: String::new(),
@@ -225,6 +229,7 @@ impl App {
         Engine::save_soon(&mut m);
         drop(m);
         self.engine.player.set_volume(self.data.volume);
+        self.engine.player.set_device(&self.data.output_device);
     }
 
     /// Stand des Motors für dieses Bild übernehmen.

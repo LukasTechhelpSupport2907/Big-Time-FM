@@ -55,6 +55,8 @@ pub struct Player {
     volume: Arc<AtomicU32>,
     shared: Arc<Mutex<Shared>>,
     wake: Arc<dyn Fn() + Send + Sync>,
+    /// Gewähltes Ausgabegerät, leer = Standard des Systems
+    device: Arc<Mutex<String>>,
 }
 
 impl Player {
@@ -73,6 +75,7 @@ impl Player {
                 last_data: Instant::now(),
             })),
             wake: Arc::new(wake),
+            device: Arc::default(),
         }
     }
 
@@ -87,6 +90,17 @@ impl Player {
     }
     pub fn set_volume(&self, v: f32) {
         self.volume.store(v.to_bits(), Ordering::Relaxed);
+    }
+
+    /// Ausgabegerät wählen; die laufende Wiedergabe wechselt sofort.
+    pub fn set_device(&self, name: &str) {
+        let mut d = self.device.lock().unwrap();
+        if *d != name {
+            *d = name.to_string();
+        }
+    }
+    fn device(&self) -> String {
+        self.device.lock().unwrap().clone()
     }
 
     pub fn info(&self) -> Info {
@@ -247,6 +261,12 @@ impl Player {
             samples.copy_interleaved_ref(audio);
             let channels = spec.channels.count();
             // Stumm verbunden: kein Audiogerät belegen
+            // Anderes Gerät gewählt oder das gewählte ist wieder da: neu öffnen
+            if let Some(out) = output.as_mut()
+                && (out.wanted != self.device() || out.returned())
+            {
+                output = None;
+            }
             if !self.audible() {
                 output = None;
             } else if output.is_none() {
@@ -272,6 +292,7 @@ impl Player {
                 && out.buffered_secs() > 1.5
                 && self.audible()
                 && self.current(generation)
+                && out.wanted == self.device()
             {
                 let queued = out.queue.lock().unwrap().len();
                 if queued < progress.0 {
@@ -305,6 +326,11 @@ struct Output {
     rate: u32,
     position: f64,
     name: String,
+    /// gewünschtes Gerät beim Öffnen
+    wanted: String,
+    /// ob das gewünschte Gerät zuletzt angeschlossen war
+    present: bool,
+    checked: Instant,
     _stream: cpal::Stream,
 }
 
@@ -360,8 +386,36 @@ fn build<T: cpal::SizedSample + cpal::FromSample<f32>>(
     )
 }
 
-fn open_on(host: cpal::Host, source_rate: u32, feed: &Feed) -> Result<(cpal::Stream, u32), String> {
-    let device = host.default_output_device().ok_or("Kein Audiogerät gefunden")?;
+fn device_name(device: &cpal::Device) -> Option<String> {
+    device.description().ok().map(|d| d.name().trim().to_string()).filter(|n| !n.is_empty())
+}
+
+/// Alle angeschlossenen Ausgabegeräte. Kann kurz blockieren.
+pub fn output_devices() -> Vec<String> {
+    let Ok(devices) = cpal::default_host().output_devices() else { return Vec::new() };
+    let mut names: Vec<String> = Vec::new();
+    for name in devices.filter_map(|d| device_name(&d)) {
+        // Android meldet auch Telefonie- und interne Kanäle
+        let low = name.to_lowercase();
+        let internal = cfg!(target_os = "android") && (low.contains("telephony") || low.contains("submix") || low.contains("earpiece"));
+        if !internal && !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    names
+}
+
+fn find(host: &cpal::Host, name: &str) -> Option<cpal::Device> {
+    if name.is_empty() {
+        return None;
+    }
+    host.output_devices().ok()?.find(|d| device_name(d).as_deref() == Some(name))
+}
+
+fn open_on(host: cpal::Host, wanted: &str, source_rate: u32, feed: &Feed) -> Result<(cpal::Stream, u32, bool), String> {
+    let chosen = find(&host, wanted);
+    let fallback = !wanted.is_empty() && chosen.is_none();
+    let device = chosen.or_else(|| host.default_output_device()).ok_or("Kein Audiogerät gefunden")?;
     let default = device.default_output_config().map_err(|e| e.to_string())?;
     let attempt = |rate: u32, channels: u16, format: cpal::SampleFormat| {
         let config = cpal::StreamConfig { channels, sample_rate: rate, buffer_size: cpal::BufferSize::Default };
@@ -373,7 +427,7 @@ fn open_on(host: cpal::Host, source_rate: u32, feed: &Feed) -> Result<(cpal::Str
         }
         .map_err(|e| e.to_string())?;
         stream.play().map_err(|e| e.to_string())?;
-        Ok::<_, String>((stream, rate))
+        Ok::<_, String>((stream, rate, fallback))
     };
     attempt(source_rate, 2, cpal::SampleFormat::F32)
         .or_else(|_| attempt(source_rate, 2, cpal::SampleFormat::I16))
@@ -393,15 +447,28 @@ impl Output {
         // Standardweg des Systems (PulseAudio, WASAPI, AAudio)
         let first = cpal::default_host();
         let name = first.id().to_string();
-        let opened = open_on(first, source_rate, &feed).map(|s| (s, name));
+        let wanted = player.device();
+        let opened = open_on(first, &wanted, source_rate, &feed).map(|s| (s, name));
         // Linux ohne Tonserver: direkt ALSA
         #[cfg(target_os = "linux")]
         let opened = opened.or_else(|_| {
             let alsa = cpal::host_from_id(cpal::HostId::Alsa).map_err(|e| e.to_string())?;
-            open_on(alsa, source_rate, &feed).map(|s| (s, "ALSA".to_string())).map_err(|e| e.to_string())
+            open_on(alsa, &wanted, source_rate, &feed).map(|s| (s, "ALSA".to_string())).map_err(|e| e.to_string())
         });
-        let ((stream, rate), name) = opened.map_err(|e| format!("Audio: {e}"))?;
-        Ok(Self { queue: feed.queue, error: feed.error, source_rate, rate, position: 0.0, name, _stream: stream })
+        let ((stream, rate, fallback), name) = opened.map_err(|e| format!("Audio: {e}"))?;
+        let name = if fallback || wanted.is_empty() { name } else { wanted.clone() };
+        Ok(Self {
+            queue: feed.queue,
+            error: feed.error,
+            source_rate,
+            rate,
+            position: 0.0,
+            name,
+            wanted,
+            present: !fallback,
+            checked: Instant::now(),
+            _stream: stream,
+        })
     }
 
     fn push(&mut self, samples: &[f32], channels: usize) {
@@ -426,6 +493,19 @@ impl Output {
     fn buffered_secs(&self) -> f32 {
         self.queue.lock().unwrap().len() as f32 / self.rate as f32
     }
+    /// Ob das gewählte Gerät ab- und wieder angesteckt wurde (alle 3 s geprüft).
+    /// Beim Abstecken verschiebt das System den Ton selbst, zurück holt es ihn nicht.
+    fn returned(&mut self) -> bool {
+        if self.wanted.is_empty() || self.checked.elapsed() < Duration::from_secs(3) {
+            return false;
+        }
+        self.checked = Instant::now();
+        let there = output_devices().contains(&self.wanted);
+        let back = there && !self.present;
+        self.present = there;
+        back
+    }
+
     fn failed(&self) -> bool {
         self.error.load(Ordering::Relaxed)
     }

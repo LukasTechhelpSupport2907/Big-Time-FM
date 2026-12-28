@@ -49,6 +49,8 @@ pub struct Played {
 #[serde(default)]
 pub struct Data {
     pub volume: f32,
+    /// Name des Ausgabegeräts, leer = Standard des Systems
+    pub output_device: String,
     /// Akzentfarbe, z. B. "#f47100" (Orange aus dem Logo)
     pub accent: String,
     pub history: Vec<Played>,
@@ -79,6 +81,7 @@ impl Default for Data {
     fn default() -> Self {
         Self {
             volume: 1.0,
+            output_device: String::new(),
             accent: "#f47100".into(),
             history: Vec::new(),
             theme: ThemeMode::System,
