@@ -125,6 +125,23 @@ fn restart(program: &std::path::Path) -> Result<(), String> {
 }
 
 #[cfg(windows)]
+pub fn replace_appimage(_: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    Err("kein AppImage".into())
+}
+
+#[cfg(not(windows))]
+pub fn replace_appimage(file: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    use std::os::unix::fs::PermissionsExt;
+    let app = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from).ok_or("kein AppImage")?;
+    // Erst daneben ablegen, dann in einem Schritt ersetzen
+    let new = app.with_extension("neu");
+    std::fs::copy(file, &new).map_err(|e| format!("Ordner nicht beschreibbar: {e}"))?;
+    std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+    std::fs::rename(&new, &app).map_err(|e| e.to_string())?;
+    Ok(app)
+}
+
+#[cfg(windows)]
 pub fn install_update(file: &std::path::Path) -> Result<(), String> {
     std::process::Command::new(file).args(["/S", "/RUN"]).spawn().map_err(|e| e.to_string())?;
     std::process::exit(0);
@@ -132,14 +149,8 @@ pub fn install_update(file: &std::path::Path) -> Result<(), String> {
 
 #[cfg(not(windows))]
 pub fn install_update(file: &std::path::Path) -> Result<(), String> {
-    use std::os::unix::fs::PermissionsExt;
-    if let Some(app) = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from) {
-        // Erst daneben ablegen, dann in einem Schritt ersetzen
-        let new = app.with_extension("neu");
-        std::fs::copy(file, &new).map_err(|e| format!("Ordner nicht beschreibbar: {e}"))?;
-        std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
-        std::fs::rename(&new, &app).map_err(|e| e.to_string())?;
-        return restart(&app);
+    if std::env::var_os("APPIMAGE").is_some() {
+        return restart(&replace_appimage(file)?);
     }
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
     let ok = std::process::Command::new("pkexec").args(["apt-get", "install", "-y"]).arg(file).status().is_ok_and(|s| s.success());

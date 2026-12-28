@@ -94,6 +94,8 @@ public class MainActivity extends NativeActivity {
             }
         } else if (what.equals("twitch")) {
             startActivity(new Intent(this, TwitchActivity.class));
+        } else if (what.equals("download")) {
+            download(a.getString("url"), a.getString("name"));
         } else if (what.equals("notify")) {
             Notes.show(this, a.getString("title"), a.getString("body"));
         } else if (what.equals("background")) {
@@ -113,6 +115,21 @@ public class MainActivity extends NativeActivity {
                     .setNegativeButton("Abbrechen", null)
                     .show();
         }
+    }
+
+    /** Lädt die neue Version in den Download-Ordner; ein Tipp auf die Meldung installiert sie. */
+    private void download(String url, String name) {
+        // Vor Android 10 bräuchte der Download-Ordner eine Speicher-Berechtigung
+        if (Build.VERSION.SDK_INT < 29) {
+            return;
+        }
+        android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(Uri.parse(url));
+        r.setTitle("BigTimeFM Update");
+        r.setDescription("Zum Installieren antippen");
+        r.setMimeType("application/vnd.android.package-archive");
+        r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+        r.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
+        ((android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(r);
     }
 
     @Override

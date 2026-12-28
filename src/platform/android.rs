@@ -34,6 +34,9 @@ pub fn open_url(url: &str, _failed: impl FnOnce() + Send + 'static) {
 pub fn open_twitch(_failed: impl FnOnce() + Send + 'static) {
     action(json!({"do": "twitch"}));
 }
+pub fn download_update(url: &str, name: &str) {
+    action(json!({"do": "download", "url": url, "name": name}));
+}
 pub fn ask_search() {
     action(json!({"do": "search"}));
 }

@@ -220,7 +220,8 @@ impl App {
         let mut m = self.engine.model();
         let history = std::mem::take(&mut m.data.history);
         let update_seen = std::mem::take(&mut m.data.update_seen);
-        m.data = Data { history, update_seen, ..self.data.clone() };
+        let update_tried = std::mem::take(&mut m.data.update_tried);
+        m.data = Data { history, update_seen, update_tried, ..self.data.clone() };
         Engine::save_soon(&mut m);
         drop(m);
         self.engine.player.set_volume(self.data.volume);

@@ -312,7 +312,11 @@ impl Engine {
                             platform::notify("Neue Version verfügbar", &format!("BigTimeFM {} kann installiert werden.", u.version));
                             Engine::save_soon(&mut m);
                         }
-                        m.update = Some(u);
+                        m.update = Some(u.clone());
+                        if m.data.auto_update && m.data.update_tried != u.version {
+                            drop(m);
+                            me.auto_update(u);
+                        }
                     }
                     Ok(None) if manual => m.update_status = "Du hast die neueste Version.".into(),
                     Err(e) if manual => m.update_status = format!("Update-Prüfung nicht möglich: {e}"),
@@ -321,6 +325,50 @@ impl Engine {
             }
             me.poke();
         });
+    }
+
+    /// Lädt selbst. Windows installiert, sobald nichts läuft; das AppImage wird
+    /// ersetzt und gilt ab dem nächsten Start. Ein DEB braucht das Passwort.
+    #[cfg(not(target_os = "android"))]
+    fn auto_update(self: &Arc<Self>, u: Update) {
+        if update::wanted() == Some("_amd64.deb") || std::mem::replace(&mut self.model().updating, true) {
+            return;
+        }
+        let result = update::download(&u, &platform::data_dir().join("update"));
+        self.model().updating = false;
+        let Ok(path) = result else { return }; // nächster Versuch bei der nächsten Prüfung
+        let remember = || {
+            self.model().data.update_tried = u.version.clone();
+            self.save_now();
+        };
+        let outcome = if cfg!(windows) {
+            while self.player.audible() {
+                std::thread::sleep(Duration::from_secs(5));
+            }
+            if !self.model().data.auto_update {
+                return;
+            }
+            remember();
+            platform::install_update(&path)
+        } else {
+            remember();
+            platform::replace_appimage(&path).map(|_| ())
+        };
+        self.model().update_status = match outcome {
+            Ok(()) => "Installiert, gilt ab dem nächsten Start.".into(),
+            Err(e) => format!("Update fehlgeschlagen: {e}"),
+        };
+        self.poke();
+    }
+
+    /// Android lädt selbst; installiert wird mit einem Tipp auf die Download-Meldung.
+    #[cfg(target_os = "android")]
+    fn auto_update(self: &Arc<Self>, u: Update) {
+        platform::download_update(u.url(), &u.name);
+        let mut m = self.model();
+        m.data.update_tried = u.version;
+        m.update_status = "Wird geladen. Danach auf die Download-Meldung tippen.".into();
+        Engine::save_soon(&mut m);
     }
 
     /// Ein Klick: herunterladen, prüfen, installieren.

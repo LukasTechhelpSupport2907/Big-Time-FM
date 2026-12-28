@@ -502,6 +502,8 @@ impl App {
         });
         card(ui, p, "Updates", |ui| {
             label(ui, format!("Installiert: {}", crate::core::update::VERSION), regular(14.0), p.muted);
+            changed |= ui.checkbox(&mut self.data.auto_update, "Neue Versionen automatisch installieren").changed();
+            label(ui, "Android lädt nur herunter, installiert wird mit einem Tipp. Das DEB fragt nach dem Passwort.", regular(12.0), p.muted);
             if ui.button("Nach Updates suchen").clicked() {
                 self.engine.check_update(true);
             }
