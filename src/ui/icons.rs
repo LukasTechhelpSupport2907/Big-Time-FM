@@ -4,6 +4,7 @@ use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, vec2
 #[derive(Clone, Copy)]
 pub enum Icon {
     Radio,
+    Globe,
     Calendar,
     Clock,
     Info,
@@ -36,6 +37,11 @@ pub fn draw(p: &Painter, icon: Icon, c: Pos2, color: Color32) {
         Icon::Clock => {
             p.circle_stroke(c, 8.0, s);
             p.add(Shape::line(vec![at(0.0, -5.0), c, at(4.0, 2.0)], s));
+        }
+        Icon::Globe => {
+            p.circle_stroke(c, 8.0, s);
+            p.add(Shape::line(vec![at(-8.0, 0.0), at(8.0, 0.0)], s));
+            p.add(Shape::line(vec![at(0.0, -8.0), at(-4.0, -3.0), at(-4.0, 3.0), at(0.0, 8.0), at(4.0, 3.0), at(4.0, -3.0), at(0.0, -8.0)], s));
         }
         Icon::Info => {
             p.circle_stroke(c, 8.0, s);

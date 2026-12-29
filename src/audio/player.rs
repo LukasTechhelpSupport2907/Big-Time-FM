@@ -48,7 +48,7 @@ struct Shared {
 
 #[derive(Clone)]
 pub struct Player {
-    url: Arc<str>,
+    url: Arc<Mutex<String>>,
     generation: Arc<AtomicU64>,
     audible: Arc<AtomicBool>,
     pub sound: Arc<Sound>,
@@ -62,7 +62,7 @@ pub struct Player {
 impl Player {
     pub fn new(url: String, volume: f32, wake: impl Fn() + Send + Sync + 'static) -> Self {
         Self {
-            url: url.into(),
+            url: Arc::new(Mutex::new(url)),
             generation: Arc::default(),
             audible: Arc::default(),
             sound: Arc::default(),
@@ -76,6 +76,19 @@ impl Player {
             })),
             wake: Arc::new(wake),
             device: Arc::default(),
+        }
+    }
+
+    pub fn url(&self) -> String {
+        self.url.lock().unwrap().clone()
+    }
+    /// Anderen Sender wählen; eine laufende Verbindung wechselt mit.
+    pub fn set_url(&self, url: &str) {
+        if self.url() != url {
+            *self.url.lock().unwrap() = url.to_string();
+            if self.state() != State::Stopped {
+                self.connect();
+            }
         }
     }
 
@@ -205,7 +218,7 @@ impl Player {
             .build()
             .into();
         let response = agent
-            .get(&*self.url)
+            .get(self.url())
             .header("Icy-MetaData", "1")
             .call()
             .map_err(|e| format!("Keine Verbindung: {e}"))?;

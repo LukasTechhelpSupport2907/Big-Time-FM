@@ -5,6 +5,7 @@ mod icons;
 mod lists;
 pub mod logo;
 mod pages;
+mod web;
 pub mod theme;
 
 use crate::audio::dsp::{BARS, EQ_NAMES, EQ_RANGE};
@@ -47,19 +48,21 @@ enum Tab {
     History,
     Team,
     Notices,
+    Web,
     Info,
     Settings,
     /// Nur schmale Fenster: Auswahl der übrigen Seiten
     More,
 }
 
-const TABS: [(Tab, &str, Icon); 8] = [
+const TABS: [(Tab, &str, Icon); 9] = [
     (Tab::Radio, "Radio", Icon::Radio),
     (Tab::Schedule, "Sendeplan", Icon::Calendar),
     (Tab::Sound, "Klang", Icon::Sound),
     (Tab::History, "Titel", Icon::Clock),
     (Tab::Team, "Team", Icon::Team),
     (Tab::Notices, "Meldungen", Icon::Bell),
+    (Tab::Web, "Vom Sender", Icon::Globe),
     (Tab::Info, "Info", Icon::Info),
     (Tab::Settings, "Optionen", Icon::Sliders),
 ];
@@ -91,6 +94,7 @@ pub struct App {
     cover: Option<egui::TextureHandle>,
     cover_version: u64,
     search: String,
+    web_page: usize,
     levels: [f32; BARS],
     frame_at: Instant,
     shown_tab: Tab,
@@ -141,6 +145,7 @@ impl App {
             Ok("sendeplan") => Tab::Schedule,
             Ok("verlauf") => Tab::History,
             Ok("team") => Tab::Team,
+            Ok("web") => Tab::Web,
             Ok("meldungen") => Tab::Notices,
             Ok("info") => Tab::Info,
             Ok("optionen") => Tab::Settings,
@@ -153,7 +158,7 @@ impl App {
             speakers: Arc::default(), speakers_read: None,
             days: Vec::new(), day: 0, day_label: String::new(), home: Home::default(), team: Vec::new(), career: Career::default(),
             log: Vec::new(), schedule_error: None, status: None, tracks: Vec::new(), title: String::new(), logo: None,
-            open_failed: Arc::default(), cover: None, cover_version: 0, search: String::new(),
+            open_failed: Arc::default(), cover: None, cover_version: 0, search: String::new(), web_page: 0,
             levels: [0.0; BARS], frame_at: Instant::now(),
             shown_tab: tab, tab_since: Instant::now(), shown_title: String::new(), title_since: Instant::now(),
             cover_since: Instant::now(), theme_since: Instant::now() - Duration::from_secs(5), started: Instant::now(),
@@ -364,6 +369,7 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
         self.shell(ui);
+        self.focus_ring(ui);
     }
 
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {

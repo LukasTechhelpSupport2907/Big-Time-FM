@@ -104,6 +104,9 @@ impl App {
     pub(super) fn play_button(&self, ui: &mut Ui, diameter: f32) {
         let (rect, r) = ui.allocate_exact_size(Vec2::splat(diameter), Sense::click());
         let on = self.engine.player.audible();
+        if ui.ctx().data_mut(|d| d.remove_temp::<bool>(egui::Id::unique("fokus_play"))).is_some() {
+            r.request_focus();
+        }
         r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, if on { "Pause" } else { "Abspielen" }));
         let p = ui.painter();
         let c = rect.center();
@@ -301,6 +304,33 @@ impl App {
         true
     }
 
+    /// Tasten von Fernbedienung und Tastatur (Fire TV, Android TV).
+    fn remote_keys(&mut self, ui: &mut Ui, free: bool) {
+        use egui::Key;
+        let pressed = |keys: &[Key]| ui.input(|i| keys.iter().any(|k| i.key_pressed(*k)));
+        if pressed(&[Key::MediaPlayPause]) {
+            self.toggle();
+        }
+        if pressed(&[Key::MediaStop]) {
+            self.engine.player.stop(false);
+        }
+        // Ohne ausgewählten Knopf landet der erste Druck auf dem Steuerkreuz auf „Abspielen“
+        if cfg!(target_os = "android") && free && pressed(&[Key::ArrowUp, Key::ArrowDown, Key::ArrowLeft, Key::ArrowRight, Key::Enter]) {
+            ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("fokus_play"), true));
+        }
+    }
+
+    /// Deutlicher Rahmen um den gewählten Knopf, damit man ihn am Fernseher sieht.
+    pub(super) fn focus_ring(&self, ui: &Ui) {
+        if !cfg!(target_os = "android") {
+            return;
+        }
+        let ctx = ui.ctx();
+        let Some(r) = ctx.memory(|m| m.focused()).and_then(|id| ctx.read_response(id)) else { return };
+        let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("fokusrahmen"));
+        ctx.layer_painter(layer).rect_stroke(r.rect.expand(3.0), 8.0, Stroke::new(2.5, self.accent), egui::StrokeKind::Outside);
+    }
+
     pub(super) fn shell(&mut self, ui: &mut Ui) {
         let p = self.pal();
         // Zurück-Taste unter Android: erst zur Startseite, dann in den Hintergrund
@@ -313,6 +343,7 @@ impl App {
             }
         }
         let free = ui.ctx().memory(|m| m.focused().is_none());
+        self.remote_keys(ui, free);
         if free && ui.input(|i| i.key_pressed(egui::Key::Space)) {
             self.toggle();
         }

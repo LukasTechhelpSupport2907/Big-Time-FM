@@ -29,6 +29,7 @@ impl App {
             Tab::History => self.history(ui),
             Tab::Team => self.team_page(ui),
             Tab::Notices => self.notices(ui),
+            Tab::Web => self.web(ui),
             Tab::Info => self.info(ui),
             Tab::Settings => self.settings(ui),
             Tab::More => self.more(ui),

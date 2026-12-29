@@ -9,13 +9,17 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
-    <application android:label="BigTimeFM" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:networkSecurityConfig="@xml/netz" android:extractNativeLibs="true">
+    <!-- Fire TV und Android TV: ohne Touchscreen, Bedienung mit der Fernbedienung -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.software.leanback" android:required="false"/>
+    <application android:banner="@drawable/banner" android:label="BigTimeFM" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:networkSecurityConfig="@xml/netz" android:extractNativeLibs="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density|fontScale|locale|layoutDirection">
             <meta-data android:name="android.app.lib_name" android:value="bigtimefm"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
         </activity>
         <activity android:name=".TwitchActivity" android:exported="false" android:label="BigTimeFM auf Twitch"

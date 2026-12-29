@@ -6,6 +6,7 @@ use crate::core::content::{self, Career, Group};
 use crate::core::plan::{self, Notice};
 use crate::core::schedule::{self, Day, Home, Show, date_of};
 use crate::core::settings::{self, Data, Notify};
+use crate::core::site::{self, Block};
 use crate::core::update::{self, Update};
 use crate::platform;
 use chrono::{Datelike, Local, NaiveDateTime};
@@ -34,6 +35,10 @@ pub struct Model {
     pub home: Home,
     pub team: Vec<Group>,
     pub career: Career,
+    /// Gelesene Unterseiten: Pfad -> Zeitpunkt und Inhalt (leer = wird geladen)
+    pub pages: std::collections::HashMap<String, (Instant, Vec<Block>)>,
+    /// Zustand des Junior-Webradios
+    pub junior: Option<Status>,
     pub status: Option<Status>,
     pub tracks: Vec<Track>,
     pub cover: Option<Arc<image::RgbaImage>>,
@@ -210,6 +215,8 @@ impl Engine {
             home: Home::default(),
             team: content::team(),
             career: content::career(),
+            pages: Default::default(),
+            junior: None,
             status: None,
             tracks: Vec::new(),
             cover: None,
@@ -533,9 +540,51 @@ impl Engine {
         if self.player.audible() { self.stop() } else { self.play() }
     }
     /// Titel aus dem Stream, sonst von der Schnittstelle.
+    pub fn on_junior(&self) -> bool {
+        self.player.url() == site::JUNIOR_STREAM
+    }
+
+    pub fn play_junior(&self, on: bool) {
+        self.player.set_url(if on { site::JUNIOR_STREAM } else { STREAM });
+        self.player.play();
+    }
+
+    /// Holt eine Unterseite neu, wenn sie fehlt oder älter als zehn Minuten ist.
+    pub fn open_page(self: &Arc<Self>, path: &'static str) {
+        {
+            let mut m = self.model();
+            if m.pages.get(path).is_some_and(|(at, _)| at.elapsed() < Duration::from_secs(600)) {
+                return;
+            }
+            let old = m.pages.remove(path).map(|p| p.1).unwrap_or_default();
+            m.pages.insert(path.into(), (Instant::now(), old));
+        }
+        let me = self.clone();
+        std::thread::spawn(move || {
+            let agent = agent();
+            let blocks = fetch(&agent, &format!("{}{path}", site_url())).map(|b| site::read(&String::from_utf8_lossy(&b)));
+            let junior = path.starts_with("/junior").then(|| fetch(&agent, "https://junior.bigtimefm.de/api/?output=radiostatus").ok().and_then(|b| api::status(&b))).flatten();
+            let mut m = me.model();
+            match blocks {
+                Ok(blocks) => {
+                    m.pages.insert(path.into(), (Instant::now(), blocks));
+                }
+                Err(e) => {
+                    let text = Block::Text(format!("Die Seite ist gerade nicht erreichbar: {e}"));
+                    m.pages.insert(path.into(), (Instant::now() - Duration::from_secs(590), vec![text]));
+                }
+            }
+            if junior.is_some() {
+                m.junior = junior;
+            }
+            drop(m);
+            me.poke();
+        });
+    }
+
     pub fn title(&self) -> String {
         let stream = self.player.title();
-        if !stream.is_empty() {
+        if !stream.is_empty() || self.on_junior() {
             return stream;
         }
         self.model().status.as_ref().map(|s| s.song.clone()).unwrap_or_default()
