@@ -32,9 +32,17 @@ cp packaging/bigtimefm.desktop assets/icon/bigtimefm.png "$OUT/AppDir/"
 ln -s usr/bin/bigtimefm "$OUT/AppDir/AppRun"
 TOOL="${APPIMAGETOOL:-$OUT/appimagetool}"
 if [ ! -x "$TOOL" ]; then
-  curl -sSL -o "$TOOL" https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+  curl -sSfL -o "$TOOL" https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
   chmod +x "$TOOL"
 fi
-ARCH=x86_64 "$TOOL" --appimage-extract-and-run "$OUT/AppDir" "$OUT/BigTimeFM-x86_64.AppImage"
-rm -rf "$OUT/deb" "$OUT/AppDir" "$OUT/appimagetool"
+# Der Starter landet in der ausgelieferten AppImage, deshalb ebenfalls fest
+RUNTIME="$OUT/runtime"
+curl -sSfL -o "$RUNTIME" https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+# Nur die bekannten Dateien verwenden
+sha256sum -c - <<SUMMEN
+ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $TOOL
+2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  $RUNTIME
+SUMMEN
+ARCH=x86_64 "$TOOL" --appimage-extract-and-run --runtime-file "$RUNTIME" "$OUT/AppDir" "$OUT/BigTimeFM-x86_64.AppImage"
+rm -rf "$OUT/deb" "$OUT/AppDir" "$OUT/appimagetool" "$RUNTIME"
 ls -l "$OUT"
