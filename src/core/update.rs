@@ -1,4 +1,4 @@
-//! Updates über die GitHub-Releases: prüfen, herunterladen, Prüfsumme vergleichen.
+//! Updates über die GitHub-Releases: prüfen, herunterladen, Signatur und Prüfsumme vergleichen.
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -12,12 +12,33 @@ pub const VERSION: &str = match option_env!("BTFM_VERSION") {
 pub const RELEASES: &str = "https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases/latest";
 const LATEST: &str = "https://api.github.com/repos/LukasTechhelpSupport2907/Big-Time-FM/releases/latest";
 
+/// Öffentlicher Ed25519-Schlüssel (64 Hex-Zeichen). Ist er eingetragen, installiert die App
+/// nur Releases, deren `SHA256SUMS.sig` dazu passt. Leer: nur Prüfsumme.
+const PUBLIC_KEY: &str = include_str!("../../update.pub");
+
+fn unhex(s: &str) -> Option<Vec<u8>> {
+    if !s.len().is_multiple_of(2) || !s.is_ascii() {
+        return None;
+    }
+    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect()
+}
+
+/// Signiert ist „Version, Zeilenumbruch, SHA256SUMS“, damit sich kein altes Release
+/// als neues ausgeben lässt.
+fn signed(key_hex: &str, version: &str, sums: &[u8], signature: &[u8]) -> bool {
+    let Some(key) = unhex(key_hex.trim()) else { return false };
+    let mut message = format!("{version}\n").into_bytes();
+    message.extend_from_slice(sums);
+    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key).verify(&message, signature).is_ok()
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Update {
     pub version: String,
     pub name: String,
     url: String,
     sums: String,
+    signature: Option<String>,
 }
 
 impl Update {
@@ -63,7 +84,8 @@ pub fn parse(json: &[u8], current: &str, suffix: &str) -> Option<Update> {
     };
     let (name, url) = asset(&|n| n.ends_with(suffix) && !n.contains(['/', '\\']))?;
     let (_, sums) = asset(&|n| n == "SHA256SUMS")?;
-    Some(Update { version, name, url, sums })
+    let signature = asset(&|n| n == "SHA256SUMS.sig").map(|(_, url)| url);
+    Some(Update { version, name, url, sums, signature })
 }
 
 fn agent() -> ureq::Agent {
@@ -85,7 +107,14 @@ pub fn check() -> Result<Option<Update>, String> {
 
 /// Lädt die Datei nach `dir`. Ohne passende Prüfsumme bleibt nichts liegen.
 pub fn download(u: &Update, dir: &Path) -> Result<PathBuf, String> {
-    let sums = String::from_utf8(text(&u.sums)?).map_err(|e| e.to_string())?;
+    let sums = text(&u.sums)?;
+    if !PUBLIC_KEY.trim().is_empty() {
+        let signature = text(u.signature.as_deref().ok_or("Update ist nicht signiert")?)?;
+        if !signed(PUBLIC_KEY, &u.version, &sums, &signature) {
+            return Err("Signatur des Updates stimmt nicht".into());
+        }
+    }
+    let sums = String::from_utf8(sums).map_err(|e| e.to_string())?;
     let expected = sums
         .lines()
         .find_map(|l| l.split_once("  ").filter(|(_, n)| n.trim() == u.name).map(|(h, _)| h.to_ascii_lowercase()))
@@ -127,5 +156,15 @@ mod tests {
         assert!(parse(json, "2.1.0", "BigTimeFM.apk").is_none());
         assert!(parse(json, "2.0.0", "_amd64.deb").is_none());
         assert!(parse(b"{}", "2.0.0", "BigTimeFM.apk").is_none());
+    }
+
+    #[test]
+    fn signature_binds_version_and_checksums() {
+        let key = "700d7b2d92c5f13779c1a732eb1f1b3216f02009d2e34a566a51773f893f35f0";
+        let sig = unhex("ad8806854bfc3df5e71fb6d50f66105daf6e076f96e61670d4617cdb0902e8170523dbc6eb51f64ee2d998e9256e5dcfab230c83ff27cabb9a24d6cfa0adf80c").unwrap();
+        assert!(signed(key, "2.0.12", b"abc  datei\n", &sig));
+        assert!(!signed(key, "2.0.13", b"abc  datei\n", &sig));
+        assert!(!signed(key, "2.0.12", b"abd  datei\n", &sig));
+        assert!(!signed("", "2.0.12", b"abc  datei\n", &sig));
     }
 }

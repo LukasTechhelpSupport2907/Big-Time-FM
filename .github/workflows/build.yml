@@ -2,8 +2,8 @@ name: App bauen und testen
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: [src/**, twitch/**, android/**, windows/**, packaging/**, assets/**, ci/**, Cargo.toml, Cargo.lock, build.rs, .github/workflows/build.yml]
+    branches: [main, sicherheit]
+    paths: [src/**, twitch/**, android/**, windows/**, packaging/**, assets/**, ci/**, Cargo.toml, Cargo.lock, update.pub, build.rs, .github/workflows/build.yml]
 permissions:
   contents: read
 concurrency:
@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: |
             .
@@ -52,8 +52,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: |
             .
@@ -78,9 +78,8 @@ jobs:
       - name: Software-OpenGL (nur für den Testrechner ohne Grafikkarte)
         shell: pwsh
         run: |
-          $rel = Invoke-RestMethod https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest -Headers @{Authorization="Bearer ${{ github.token }}"}
-          $url = ($rel.assets | Where-Object name -like '*release-msvc.7z').browser_download_url
-          Invoke-WebRequest $url -OutFile mesa.7z
+          Invoke-WebRequest https://github.com/pal1000/mesa-dist-win/releases/download/26.2.4/mesa3d-26.2.4-release-msvc.7z -OutFile mesa.7z
+          (Get-FileHash mesa.7z -Algorithm SHA256).Hash
           7z x mesa.7z -omesa -y | Out-Null
           Copy-Item mesa\x64\*.dll "$env:LOCALAPPDATA\Programs\BigTimeFM\"
       - name: App starten und fotografieren
@@ -110,11 +109,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo install cargo-ndk --locked
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo install cargo-ndk --version 4.1.2 --locked
       - name: APK bauen
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
@@ -136,7 +135,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Im Emulator testen
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           target: google_apis
@@ -169,6 +168,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+          SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
           mkdir out
@@ -179,6 +179,19 @@ jobs:
           if [ "$HAS_KEY" = true ]; then apk=BigTimeFM.apk; else apk=BigTimeFM-Testschluessel.apk; fi
           cp in/android/android/BigTimeFM.apk "out/$apk"
           (cd out && sha256sum * > SHA256SUMS)
+          # Signatur, damit die App nur echte Updates installiert
+          if [ -n "$SIGNING_KEY" ]; then
+            (umask 077; printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/sign.pem")
+            { echo "$BTFM_VERSION"; cat out/SHA256SUMS; } > "$RUNNER_TEMP/signed"
+            openssl pkeyutl -sign -inkey "$RUNNER_TEMP/sign.pem" -rawin -in "$RUNNER_TEMP/signed" -out out/SHA256SUMS.sig
+            pub=$(openssl pkey -in "$RUNNER_TEMP/sign.pem" -pubout -outform DER | tail -c 32 | od -An -v -tx1 | tr -d ' \n')
+            rm "$RUNNER_TEMP/sign.pem"
+            if [ -s update.pub ] && [ "$pub" != "$(tr -d '[:space:]' < update.pub)" ]; then
+              echo "UPDATE_SIGNING_KEY passt nicht zu update.pub"; exit 1
+            fi
+          elif [ -s update.pub ]; then
+            echo "update.pub ist gesetzt, aber das Geheimnis UPDATE_SIGNING_KEY fehlt"; exit 1
+          fi
           prev=$(git tag -l 'v*' --sort=-v:refname | head -1)
           sh .github/release-notes.sh "$BTFM_VERSION" "$apk" "$prev" > notes.md
           gh release create "v$BTFM_VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \

@@ -85,6 +85,10 @@ const PORT: u16 = 47291;
 
 /// `false`, wenn die App schon läuft; dann wurde deren Fenster nach vorn geholt.
 pub fn single_instance() -> bool {
+    // Nach einem Update: warten, bis sich die alte Instanz beendet hat
+    if std::env::var_os("BTFM_NEUSTART").is_some() {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+    }
     match TcpListener::bind(("127.0.0.1", PORT)) {
         Ok(listener) => {
             std::thread::spawn(move || {
@@ -120,7 +124,7 @@ pub fn notify(title: &str, body: &str) {
 /// Startet die App gleich neu; kurz warten, bis diese Instanz beendet ist.
 #[cfg(not(windows))]
 fn restart(program: &std::path::Path) -> Result<(), String> {
-    std::process::Command::new("sh").args(["-c", "sleep 2; exec \"$0\""]).arg(program).spawn().map_err(|e| e.to_string())?;
+    std::process::Command::new(program).env("BTFM_NEUSTART", "1").spawn().map_err(|e| e.to_string())?;
     std::process::exit(0);
 }
 
