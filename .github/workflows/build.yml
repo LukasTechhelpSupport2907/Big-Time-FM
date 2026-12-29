@@ -181,7 +181,12 @@ jobs:
           (cd out && sha256sum * > SHA256SUMS)
           # Signatur, damit die App nur echte Updates installiert
           if [ -n "$SIGNING_KEY" ]; then
-            (umask 077; printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/sign.pem")
+            # Auch annehmen, wenn beim Einfügen Zeilenumbrüche oder die Kopfzeilen verloren gingen
+            body=$(printf '%s' "$SIGNING_KEY" | sed 's/\\n/ /g; s/-----[A-Z ]*-----//g' | tr -d '[:space:]"')
+            (umask 077; printf -- '-----BEGIN PRIVATE KEY-----\n%s\n-----END PRIVATE KEY-----\n' "$body" > "$RUNNER_TEMP/sign.pem")
+            if ! openssl pkey -in "$RUNNER_TEMP/sign.pem" -noout 2>/dev/null; then
+              echo "UPDATE_SIGNING_KEY ist kein gültiger Schlüssel: ${#body} Zeichen statt 64. Den ganzen Inhalt der .pem-Datei eintragen."; exit 1
+            fi
             { echo "$BTFM_VERSION"; cat out/SHA256SUMS; } > "$RUNNER_TEMP/signed"
             openssl pkeyutl -sign -inkey "$RUNNER_TEMP/sign.pem" -rawin -in "$RUNNER_TEMP/signed" -out out/SHA256SUMS.sig
             pub=$(openssl pkey -in "$RUNNER_TEMP/sign.pem" -pubout -outform DER | tail -c 32 | od -An -v -tx1 | tr -d ' \n')
