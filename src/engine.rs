@@ -44,6 +44,8 @@ pub struct Model {
     pub cover: Option<Arc<image::RgbaImage>>,
     pub cover_version: u64,
     pub update: Option<Update>,
+    /// Windows: geladen und geprüft, wartet darauf, dass nichts läuft
+    pub pending_update: Option<(String, std::path::PathBuf)>,
     /// Fortschritt oder Fehler beim Aktualisieren, für die Anzeige
     pub update_status: String,
     updating: bool,
@@ -222,6 +224,7 @@ impl Engine {
             cover: None,
             cover_version: 0,
             update: None,
+            pending_update: None,
             update_status: String::new(),
             updating: false,
             schedule_error: None,
@@ -321,7 +324,7 @@ impl Engine {
                             Engine::save_soon(&mut m);
                         }
                         m.update = Some(u.clone());
-                        if m.data.auto_update && m.data.update_tried != u.version {
+                        if m.data.auto_update && m.data.update_tried != u.version && !u.test_key() {
                             drop(m);
                             me.auto_update(u);
                         }
@@ -350,6 +353,7 @@ impl Engine {
             self.save_now();
         };
         let outcome = if cfg!(windows) {
+            self.model().pending_update = Some((u.version.clone(), path.clone()));
             while self.player.audible() {
                 std::thread::sleep(Duration::from_secs(5));
             }
@@ -369,14 +373,31 @@ impl Engine {
         self.poke();
     }
 
-    /// Android lädt selbst; installiert wird mit einem Tipp auf die Download-Meldung.
+    /// Android: Mit festem Schlüssel lädt und installiert die App selbst, sobald nichts
+    /// läuft. Sonst lädt das System, und ein Tipp auf die Meldung installiert.
     #[cfg(target_os = "android")]
     fn auto_update(self: &Arc<Self>, u: Update) {
-        platform::download_update(u.url(), &u.name);
-        let mut m = self.model();
-        m.data.update_tried = u.version;
-        m.update_status = "Wird geladen. Danach auf die Download-Meldung tippen.".into();
-        Engine::save_soon(&mut m);
+        if !update::SILENT {
+            platform::download_update(u.url(), &u.name);
+            let mut m = self.model();
+            m.data.update_tried = u.version;
+            m.update_status = "Wird geladen. Danach auf die Download-Meldung tippen.".into();
+            Engine::save_soon(&mut m);
+            return;
+        }
+        if std::mem::replace(&mut self.model().updating, true) {
+            return;
+        }
+        let result = update::download(&u, &platform::data_dir().join("update"));
+        self.model().updating = false;
+        let Ok(path) = result else { return }; // nächster Versuch bei der nächsten Prüfung
+        while self.player.audible() {
+            std::thread::sleep(Duration::from_secs(5));
+        }
+        self.model().data.update_tried = u.version.clone();
+        self.save_now();
+        platform::install_apk(&path);
+        self.poke();
     }
 
     /// Ein Klick: herunterladen, prüfen, installieren.
@@ -418,9 +439,32 @@ impl Engine {
     #[cfg(target_os = "android")]
     pub fn install_update(self: &Arc<Self>) {
         let Some(u) = self.model().update.clone() else { return };
+        if update::SILENT {
+            let me = self.clone();
+            std::thread::spawn(move || me.auto_update(u));
+            return;
+        }
         platform::open_url(u.url(), || {});
         self.model().update_status = "Der Browser lädt die neue Version. Danach die Datei antippen.".into();
         self.poke();
+    }
+
+    /// Beim Beenden ein wartendes Update im Hintergrund einspielen (nur Windows).
+    pub fn update_on_exit(&self) {
+        let pending = {
+            let mut m = self.model();
+            if !m.data.auto_update {
+                return;
+            }
+            let Some((version, path)) = m.pending_update.take() else { return };
+            m.data.update_tried = version;
+            path
+        };
+        self.save_now();
+        #[cfg(windows)]
+        let _ = std::process::Command::new(&pending).arg("/S").spawn();
+        #[cfg(not(windows))]
+        let _ = pending;
     }
 
     fn plan(&self, days: Option<&[Day]>) {
@@ -445,7 +489,7 @@ impl Engine {
         let mut planned = Instant::now() - Duration::from_secs(60);
         loop {
             if Instant::now() >= next_update {
-                next_update = Instant::now() + Duration::from_secs(6 * 3600);
+                next_update = Instant::now() + Duration::from_secs(30 * 60);
                 self.check_update(false);
             }
             std::thread::sleep(Duration::from_millis(250));

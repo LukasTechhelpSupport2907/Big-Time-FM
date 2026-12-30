@@ -9,6 +9,9 @@ pub const VERSION: &str = match option_env!("BTFM_VERSION") {
     Some(v) => v,
     None => env!("CARGO_PKG_VERSION"),
 };
+/// Android mit festem Schlüssel: die App installiert selbst (siehe `android/build.sh`).
+pub const SILENT: bool = option_env!("BTFM_SILENT").is_some();
+
 pub const RELEASES: &str = "https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases/latest";
 const LATEST: &str = "https://api.github.com/repos/LukasTechhelpSupport2907/Big-Time-FM/releases/latest";
 
@@ -46,6 +49,11 @@ impl Update {
     pub fn url(&self) -> &str {
         &self.url
     }
+
+    /// APK mit wechselndem Testschlüssel: lässt sich nicht über die alte App installieren.
+    pub fn test_key(&self) -> bool {
+        self.name.ends_with("Testschluessel.apk")
+    }
 }
 
 fn numbers(v: &str) -> Option<Vec<u32>> {
@@ -55,7 +63,8 @@ fn numbers(v: &str) -> Option<Vec<u32>> {
 /// Ende des Dateinamens, der zu diesem Gerät passt; `None`: hier von Hand aktualisieren.
 pub fn wanted() -> Option<&'static str> {
     if cfg!(target_os = "android") {
-        Some("BigTimeFM.apk")
+        // Auch „BigTimeFM-Testschluessel.apk“
+        Some(".apk")
     } else if cfg!(windows) {
         Some("BigTimeFM-Setup.exe")
     } else if std::env::var_os("APPIMAGE").is_some() {
@@ -156,6 +165,14 @@ mod tests {
         assert!(parse(json, "2.1.0", "BigTimeFM.apk").is_none());
         assert!(parse(json, "2.0.0", "_amd64.deb").is_none());
         assert!(parse(b"{}", "2.0.0", "BigTimeFM.apk").is_none());
+    }
+
+    #[test]
+    fn finds_the_test_signed_apk() {
+        let json = br#"{"tag_name":"v2.0.99","assets":[
+            {"name":"BigTimeFM-Testschluessel.apk","browser_download_url":"https://github.com/x/a.apk"},
+            {"name":"SHA256SUMS","browser_download_url":"https://github.com/x/SHA256SUMS"}]}"#;
+        assert!(parse(json, "2.0.0", ".apk").unwrap().test_key());
     }
 
     #[test]

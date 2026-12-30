@@ -11,6 +11,9 @@ impl App {
         let p = self.pal();
         card(ui, p, "Neue Version", |ui| {
             label(ui, format!("BigTimeFM {} ist verfügbar.", update.version), regular(14.0), self.accent);
+            if update.test_key() {
+                label(ui, "Nach dem Laden zuerst diese App deinstallieren, dann die neue Datei installieren.", regular(12.0), p.muted);
+            }
             if ui.button("Jetzt aktualisieren").clicked() {
                 self.engine.install_update();
             }
@@ -504,7 +507,7 @@ impl App {
         card(ui, p, "Updates", |ui| {
             label(ui, format!("Installiert: {}", crate::core::update::VERSION), regular(14.0), p.muted);
             changed |= ui.checkbox(&mut self.data.auto_update, "Neue Versionen automatisch installieren").changed();
-            label(ui, "Android lädt nur herunter, installiert wird mit einem Tipp. Das DEB fragt nach dem Passwort.", regular(12.0), p.muted);
+            label(ui, if crate::core::update::SILENT { "Geladen und installiert wird im Hintergrund, sobald nichts läuft. Das DEB fragt nach dem Passwort." } else { "Android lädt nur herunter, installiert wird mit einem Tipp. Das DEB fragt nach dem Passwort." }, regular(12.0), p.muted);
             if ui.button("Nach Updates suchen").clicked() {
                 self.engine.check_update(true);
             }

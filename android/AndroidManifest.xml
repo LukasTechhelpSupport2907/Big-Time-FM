@@ -25,6 +25,7 @@
         <activity android:name=".TwitchActivity" android:exported="false" android:label="BigTimeFM auf Twitch"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"/>
         <service android:name=".RadioService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
+        <receiver android:name=".Updater" android:exported="false"/>
         <receiver android:name=".AlarmReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

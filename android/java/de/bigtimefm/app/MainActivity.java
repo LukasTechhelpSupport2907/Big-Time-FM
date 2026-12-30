@@ -96,6 +96,8 @@ public class MainActivity extends NativeActivity {
             startActivity(new Intent(this, TwitchActivity.class));
         } else if (what.equals("download")) {
             download(a.getString("url"), a.getString("name"));
+        } else if (what.equals("install")) {
+            Updater.install(this, a.getString("path"));
         } else if (what.equals("notify")) {
             Notes.show(this, a.getString("title"), a.getString("body"));
         } else if (what.equals("background")) {

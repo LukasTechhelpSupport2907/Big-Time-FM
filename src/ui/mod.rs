@@ -375,5 +375,6 @@ impl eframe::App for App {
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         self.engine.player.stop(false);
         self.engine.save_now();
+        self.engine.update_on_exit();
     }
 }
