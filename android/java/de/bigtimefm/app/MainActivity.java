@@ -60,6 +60,7 @@ public class MainActivity extends NativeActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        Updater.resume(getApplicationContext());
         final android.content.Context c = getApplicationContext();
         new Thread(new Runnable() {
             @Override

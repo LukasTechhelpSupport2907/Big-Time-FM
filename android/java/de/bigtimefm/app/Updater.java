@@ -20,12 +20,24 @@ import java.io.OutputStream;
  * sobald die App einmal Apps installieren darf; davor fragt Android selbst nach.
  */
 public class Updater extends BroadcastReceiver {
+    /** Wartet darauf, dass die App Apps installieren darf. */
+    private static String waiting;
+
+    /** Zurück aus den Einstellungen: mit dem Update weitermachen. */
+    static void resume(Context c) {
+        if (waiting != null && c.getPackageManager().canRequestPackageInstalls()) {
+            install(c, waiting);
+        }
+    }
+
     static void install(final Context c, final String path) {
         if (!c.getPackageManager().canRequestPackageInstalls()) {
+            waiting = path;
             ask(c, "Updates erlauben", "Antippen und einmal erlauben. Danach installiert die App Updates selbst.",
                     new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.getPackageName())));
             return;
         }
+        waiting = null;
         new Thread(new Runnable() {
             @Override
             public void run() {
