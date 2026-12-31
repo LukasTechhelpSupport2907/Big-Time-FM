@@ -34,12 +34,16 @@ public class MainActivity extends NativeActivity {
         }
     };
 
+    /** Ist gerade ein Fenster da? Dann bleibt das Startsymbol, wie es ist. */
+    static volatile boolean alive;
+
     @Override
     protected void onCreate(Bundle state) {
         // Muss vor dem Start der nativen Seite passieren
         float scale = Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
         Core.init(getFilesDir().getAbsolutePath(), scale == 0f ? 1 : 0);
         super.onCreate(state);
+        alive = true;
         getWindow().getDecorView().setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             @SuppressWarnings("deprecation")
@@ -153,6 +157,7 @@ public class MainActivity extends NativeActivity {
         } else {
             Core.control("quit", "");
         }
+        Icons.apply(getApplicationContext());
         super.onDestroy();
         System.exit(0);
     }

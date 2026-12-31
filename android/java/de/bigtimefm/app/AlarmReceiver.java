@@ -48,6 +48,9 @@ public class AlarmReceiver extends BroadcastReceiver {
                 next = Math.min(next, o.getLong("next"));
             }
             schedule(c, Math.max(next, now + 30 * 1000L));
+            if (!MainActivity.alive) {
+                Icons.apply(c);
+            }
         } catch (Exception e) {
             Log.w("BigTimeFM", "Planprüfung", e);
         }

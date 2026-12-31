@@ -137,6 +137,12 @@ pub extern "system" fn Java_de_bigtimefm_app_Core_poll(mut env: JNIEnv, _: JClas
     out(&mut env, json!({"playing": e.player.audible(), "title": title, "dj": dj, "media": media, "actions": actions}))
 }
 
+/// Schlüssel des heutigen Themas, für das Startsymbol.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_de_bigtimefm_app_Core_theme(mut env: JNIEnv, _: JClass) -> jstring {
+    env.new_string(crate::core::symbol::today()).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
 /// Vom Systemwecker: Plan prüfen, fällige Meldungen und nächste Weckzeit liefern.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_de_bigtimefm_app_Core_tick(mut env: JNIEnv, _: JClass, dir: JString, now: jlong) -> jstring {

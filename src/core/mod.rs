@@ -7,3 +7,4 @@ pub mod schedule;
 pub mod season;
 pub mod settings;
 pub mod site;
+pub mod symbol;

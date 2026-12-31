@@ -259,6 +259,29 @@ pub fn set_autostart(on: bool) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Windows: die Verknüpfungen auf dem Desktop und im Startmenü bekommen das Symbol des Tages.
+#[cfg(windows)]
+pub fn shortcut_icons() {
+    use std::os::windows::process::CommandExt;
+    std::thread::spawn(|| {
+        let key = crate::core::symbol::today();
+        // Name je Thema, sonst zeigt Windows das gemerkte alte Bild
+        let file = data_dir().join(format!("symbol-{key}.ico"));
+        if std::fs::create_dir_all(data_dir()).is_err() || std::fs::write(&file, crate::core::symbol::ico(key)).is_err() {
+            return;
+        }
+        let script = "$s = New-Object -ComObject WScript.Shell; foreach ($d in 'Desktop','Programs') { $p = Join-Path ([Environment]::GetFolderPath($d)) 'BigTimeFM.lnk'; if (Test-Path $p) { $l = $s.CreateShortcut($p); $l.IconLocation = \"$env:APP_SYMBOL,0\"; $l.Save() } }";
+        let _ = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", script])
+            .env("APP_SYMBOL", &file)
+            .creation_flags(0x0800_0000) // ohne Konsolenfenster
+            .status();
+    });
+}
+
+#[cfg(not(windows))]
+pub fn shortcut_icons() {}
+
 /// Symbol und Menüeintrag anlegen, damit AppImage und lose Programme ein Icon haben.
 pub fn install_icon(png: &[u8]) {
     #[cfg(not(windows))]
@@ -318,7 +341,7 @@ fn tray() {
 fn tray() {
     use tray_icon::menu::{Menu, MenuEvent, MenuItem};
     use tray_icon::{Icon, MouseButton, TrayIconBuilder, TrayIconEvent};
-    let Ok(img) = image::load_from_memory(include_bytes!("../../assets/icon/bigtimefm.png")) else { return };
+    let Ok(img) = image::load_from_memory(crate::core::symbol::png(crate::core::symbol::today())) else { return };
     let img = img.resize(64, 64, image::imageops::FilterType::Lanczos3).to_rgba8();
     let Ok(icon) = Icon::from_rgba(img.into_raw(), 64, 64) else { return };
     let menu = Menu::new();

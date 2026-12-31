@@ -109,7 +109,7 @@ pub struct App {
 }
 
 pub fn window_icon() -> egui::IconData {
-    let img = image::load_from_memory(include_bytes!("../../assets/icon/bigtimefm.png")).expect("eingebautes Icon").to_rgba8();
+    let img = image::load_from_memory(crate::core::symbol::png(crate::core::symbol::today())).expect("eingebautes Icon").to_rgba8();
     egui::IconData { width: img.width(), height: img.height(), rgba: img.into_raw() }
 }
 
@@ -135,7 +135,8 @@ impl App {
             #[cfg(not(windows))]
             let hwnd = 0;
             platform::attach(&cc.egui_ctx, hwnd);
-            platform::install_icon(include_bytes!("../../assets/icon/bigtimefm.png"));
+            platform::install_icon(crate::core::symbol::png(crate::core::symbol::today()));
+            platform::shortcut_icons();
         }
         let ctx = cc.egui_ctx.clone();
         engine.set_wake(move || ctx.request_repaint());

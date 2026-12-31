@@ -10,4 +10,5 @@ final class Core {
     static native void insets(int top, int bottom);
     static native String poll();
     static native String tick(String dir, long now);
+    static native String theme();
 }
