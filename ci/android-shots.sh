@@ -21,11 +21,11 @@ haenger() {
 }
 for i in 1 2 3 4 5; do
   adb shell am force-stop de.bigtimefm.app
-  adb shell am start -W -n de.bigtimefm.app/.MainActivity | grep -E 'Status|TotalTime' | tr '\n' ' '; echo " (Start $i)"
+  adb shell am start -W -n de.bigtimefm.app/de.bigtimefm.app.Icon_standard | grep -E 'Status|TotalTime' | tr '\n' ' '; echo " (Start $i)"
   sleep 20; haenger "Start $i"; alive "Start $i"
 done
 adb shell am force-stop de.bigtimefm.app
-adb shell am start -W -n de.bigtimefm.app/.MainActivity
+adb shell am start -W -n de.bigtimefm.app/de.bigtimefm.app.Icon_standard
 sleep 20; alive start; snap radio
 # Wiedergabe: Leertaste
 adb shell input keyevent 62; sleep 10; alive play; snap player
@@ -35,7 +35,7 @@ adb shell input keyevent 3; sleep 4; alive hintergrund
 adb shell cmd statusbar expand-notifications; sleep 3; snap benachrichtigung
 adb shell cmd statusbar collapse; sleep 2
 adb shell dumpsys activity services de.bigtimefm.app | grep -E 'ServiceRecord|isForeground' | tee out/shots/android-dienst.txt
-adb shell am start -W -n de.bigtimefm.app/.MainActivity; sleep 5; alive zurueck; snap zurueck
+adb shell am start -W -n de.bigtimefm.app/de.bigtimefm.app.Icon_standard; sleep 5; alive zurueck; snap zurueck
 # Untere Leiste: Plan, Team, Meldungen, Mehr
 tap 300 940; snap sendeplan
 tap 500 940; snap team
@@ -45,5 +45,5 @@ alive navigation
 adb shell dumpsys alarm | grep -c de.bigtimefm.app | tee out/shots/android-wecker.txt
 # Zurück: erst Startseite, dann Hintergrund; danach wieder öffnen (darf nicht abstürzen)
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 3; alive zurueck-taste
-adb shell am start -W -n de.bigtimefm.app/.MainActivity; sleep 6; alive erneut; snap erneut
+adb shell am start -W -n de.bigtimefm.app/de.bigtimefm.app.Icon_standard; sleep 6; alive erneut; snap erneut
 adb logcat -d | grep -E 'FATAL|panicked|AndroidRuntime' | tail -40 | tee out/shots/android-fehler.txt
