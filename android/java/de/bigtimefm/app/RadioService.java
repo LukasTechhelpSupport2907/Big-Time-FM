@@ -22,7 +22,7 @@ import android.os.PowerManager;
 public class RadioService extends Service implements AudioManager.OnAudioFocusChangeListener {
     static RadioService running;
     private MediaSession session;
-    private AudioFocusRequest focus;
+    private Object focus; // AudioFocusRequest, erst ab Android 8
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifi;
     private boolean playing;
@@ -60,12 +60,14 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
             }
         });
         session.setActive(true);
-        wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bigtimefm:radio");
+        wake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bigtimefm:radio");
         wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "bigtimefm");
-        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                .setOnAudioFocusChangeListener(this)
-                .build();
+        if (Build.VERSION.SDK_INT >= 26) {
+            focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setOnAudioFocusChangeListener(this)
+                    .build();
+        }
     }
 
     @Override
@@ -93,7 +95,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         detailed = media;
         if (started) {
             resumeAfterLoss = false;
-            if (getSystemService(AudioManager.class).requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            if (requestFocus() != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                 Core.control("stop", "");
             }
             if (!wake.isHeld()) {
@@ -105,6 +107,27 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         }
         if (changed) {
             show();
+        }
+    }
+
+    private AudioManager audio() {
+        return (AudioManager) getSystemService(AUDIO_SERVICE);
+    }
+
+    @SuppressWarnings("deprecation")
+    private int requestFocus() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            return audio().requestAudioFocus((AudioFocusRequest) focus);
+        }
+        return audio().requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void abandonFocus() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            audio().abandonAudioFocusRequest((AudioFocusRequest) focus);
+        } else {
+            audio().abandonAudioFocus(this);
         }
     }
 
@@ -136,9 +159,9 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_STOP | PlaybackState.ACTION_PLAY_PAUSE)
                 .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
                 .build());
-        Notification n = new Notification.Builder(this, "radio")
+        Notification n = Notes.builder(this, "radio")
                 .setSmallIcon(R.drawable.ic_status)
-                .setColor(getColor(R.color.akzent))
+                .setColor(getResources().getColor(R.color.akzent))
                 .setLargeIcon(BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher))
                 .setContentTitle(head)
                 .setContentText(sub)
@@ -187,7 +210,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     public void onDestroy() {
         running = null;
         release();
-        getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
+        abandonFocus();
         session.release();
         super.onDestroy();
     }

@@ -81,7 +81,12 @@ public class MainActivity extends NativeActivity {
         if (service != null) {
             service.update(playing, o.optString("title"), o.optString("dj"), o.optBoolean("media", true));
         } else if (playing) {
-            startForegroundService(new Intent(this, RadioService.class));
+            Intent start = new Intent(this, RadioService.class);
+            if (Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(start);
+            } else {
+                startService(start);
+            }
         }
         JSONArray actions = o.getJSONArray("actions");
         for (int i = 0; i < actions.length(); i++) {

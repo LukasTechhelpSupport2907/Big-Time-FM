@@ -84,6 +84,10 @@ fn engine() -> std::sync::Arc<Engine> {
 pub extern "system" fn Java_de_bigtimefm_app_Core_init(mut env: JNIEnv, _: JClass, dir: JString, reduced: jint) {
     let dir = text(&mut env, &dir);
     let _ = DIR.set(PathBuf::from(dir));
+    #[cfg(firetv)]
+    if let Ok(vm) = env.get_java_vm() {
+        let _ = crate::audio::track::VM.set(vm);
+    }
     REDUCED.store(reduced != 0, Ordering::Relaxed);
 }
 

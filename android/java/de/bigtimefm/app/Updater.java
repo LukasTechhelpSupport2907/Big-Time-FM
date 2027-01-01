@@ -25,13 +25,18 @@ public class Updater extends BroadcastReceiver {
 
     /** Zurück aus den Einstellungen: mit dem Update weitermachen. */
     static void resume(Context c) {
-        if (waiting != null && c.getPackageManager().canRequestPackageInstalls()) {
+        if (waiting != null && mayInstall(c)) {
             install(c, waiting);
         }
     }
 
+    /** Vor Android 8 gilt die Einstellung „Unbekannte Quellen“ des Geräts. */
+    private static boolean mayInstall(Context c) {
+        return android.os.Build.VERSION.SDK_INT < 26 || c.getPackageManager().canRequestPackageInstalls();
+    }
+
     static void install(final Context c, final String path) {
-        if (!c.getPackageManager().canRequestPackageInstalls()) {
+        if (!mayInstall(c)) {
             waiting = path;
             ask(c, "Updates erlauben", "Antippen und einmal erlauben. Danach installiert die App Updates selbst.",
                     new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.getPackageName())));
@@ -76,7 +81,7 @@ public class Updater extends BroadcastReceiver {
     private static void ask(Context c, String title, String body, Intent open) {
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Notes.channel(c, "update", "Updates", NotificationManager.IMPORTANCE_HIGH);
-        Notification n = new Notification.Builder(c, "update")
+        Notification n = Notes.builder(c, "update")
                 .setSmallIcon(R.drawable.ic_status)
                 .setContentTitle(title)
                 .setContentText(body)
@@ -84,7 +89,7 @@ public class Updater extends BroadcastReceiver {
                 .setContentIntent(PendingIntent.getActivity(c, 2, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                 .setAutoCancel(true)
                 .build();
-        c.getSystemService(NotificationManager.class).notify(title.hashCode(), n);
+        Notes.manager(c).notify(title.hashCode(), n);
         // Ist die App offen, gleich zeigen (Fire TV hat keine Meldungsleiste)
         try {
             c.startActivity(open);

@@ -60,11 +60,14 @@ fn numbers(v: &str) -> Option<Vec<u32>> {
     v.trim_start_matches('v').split('.').map(|p| p.parse().ok()).collect()
 }
 
+const FIRETV_APK: &str = "_FireTV.apk";
+
 /// Ende des Dateinamens, der zu diesem Gerät passt; `None`: hier von Hand aktualisieren.
 pub fn wanted() -> Option<&'static str> {
     if cfg!(target_os = "android") {
         // Auch „BigTimeFM-Testschluessel.apk“
-        Some(".apk")
+        // Fire TV bekommt seine eigene Datei
+        Some(if cfg!(firetv) { FIRETV_APK } else { ".apk" })
     } else if cfg!(windows) {
         Some("BigTimeFM-Setup.exe")
     } else if std::env::var_os("APPIMAGE").is_some() {
@@ -91,7 +94,10 @@ pub fn parse(json: &[u8], current: &str, suffix: &str) -> Option<Update> {
             (test(name) && url.starts_with("https://github.com/")).then(|| (name.to_string(), url.to_string()))
         })
     };
-    let (name, url) = asset(&|n| n.ends_with(suffix) && !n.contains(['/', '\\']))?;
+    let (name, url) = asset(&|n| {
+        // „_FireTV.apk“ endet auch auf „.apk“: nur nehmen, wenn genau danach gefragt ist
+        n.ends_with(suffix) && (suffix == FIRETV_APK || !n.ends_with(FIRETV_APK)) && !n.contains(['/', '\\'])
+    })?;
     let (_, sums) = asset(&|n| n == "SHA256SUMS")?;
     let signature = asset(&|n| n == "SHA256SUMS.sig").map(|(_, url)| url);
     Some(Update { version, name, url, sums, signature })
@@ -165,6 +171,16 @@ mod tests {
         assert!(parse(json, "2.1.0", "BigTimeFM.apk").is_none());
         assert!(parse(json, "2.0.0", "_amd64.deb").is_none());
         assert!(parse(b"{}", "2.0.0", "BigTimeFM.apk").is_none());
+    }
+
+    #[test]
+    fn keeps_phone_and_firetv_apart() {
+        let json = br#"{"tag_name":"v9.0.0","assets":[
+            {"name":"BigTimeFM_FireTV.apk","browser_download_url":"https://github.com/x/tv.apk"},
+            {"name":"BigTimeFM.apk","browser_download_url":"https://github.com/x/phone.apk"},
+            {"name":"SHA256SUMS","browser_download_url":"https://github.com/x/SHA256SUMS"}]}"#;
+        assert!(parse(json, "1.0.0", ".apk").unwrap().url().ends_with("phone.apk"));
+        assert!(parse(json, "1.0.0", FIRETV_APK).unwrap().url().ends_with("tv.apk"));
     }
 
     #[test]

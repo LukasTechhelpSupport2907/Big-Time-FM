@@ -342,6 +342,22 @@ impl App {
                 self.tab = Tab::Radio;
             }
         }
+        // Fernseher: etwas kleiner zeichnen, Rand gegen abgeschnittene Kanten, „Abspielen“ vorausgewählt
+        if cfg!(firetv) {
+            ui.ctx().set_zoom_factor(0.85);
+            let edge = || egui::Frame::new().fill(p.side);
+            egui::Panel::top("rand_oben").exact_size(14.0).show_separator_line(false).frame(edge()).show(ui, |_| {});
+            egui::Panel::bottom("rand_unten").exact_size(14.0).show_separator_line(false).frame(edge()).show(ui, |_| {});
+            egui::Panel::left("rand_links").exact_size(22.0).resizable(false).show_separator_line(false).frame(edge()).show(ui, |_| {});
+            egui::Panel::right("rand_rechts").exact_size(22.0).resizable(false).show_separator_line(false).frame(edge()).show(ui, |_| {});
+            let first = egui::Id::unique("erster_fokus");
+            if ui.ctx().data_mut(|d| d.get_temp::<bool>(first)).is_none() {
+                ui.ctx().data_mut(|d| {
+                    d.insert_temp(first, true);
+                    d.insert_temp(egui::Id::unique("fokus_play"), true);
+                });
+            }
+        }
         let free = ui.ctx().memory(|m| m.focused().is_none());
         self.remote_keys(ui, free);
         if free && ui.input(|i| i.key_pressed(egui::Key::Space)) {

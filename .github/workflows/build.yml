@@ -151,8 +151,63 @@ jobs:
             out/android/BigTimeFM.apk
             out/shots
 
+  firetv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo install cargo-ndk --version 4.1.2 --locked
+      - name: APK bauen
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" >/dev/null || true
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/app.jks"
+            export KEYSTORE="$RUNNER_TEMP/app.jks"
+          fi
+          FIRETV=1 sh android/build.sh
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYPASS: ${{ secrets.ANDROID_KEYPASS }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firetv-unsigniert
+          path: out/firetv/aligned.apk
+      - name: KVM freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Fire-TV-Test mit Android-API 22
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 22
+          target: google_apis
+          arch: x86_64
+          profile: tv_1080p
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          script: bash ci/firetv-shots.sh 22
+      - name: Fire-TV-Test mit Android-API 25
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 25
+          target: google_apis
+          arch: x86_64
+          profile: tv_1080p
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          script: bash ci/firetv-shots.sh 25
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firetv
+          path: |
+            out/firetv/BigTimeFM_FireTV.apk
+            out/shots
+
   release:
-    needs: [linux, windows, android]
+    needs: [linux, windows, android, firetv]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -178,6 +233,9 @@ jobs:
           # Ohne festen Schlüssel wechselt die Signatur je Build: dann nicht als Update anbieten
           if [ "$HAS_KEY" = true ]; then apk=BigTimeFM.apk; else apk=BigTimeFM-Testschluessel.apk; fi
           cp in/android/android/BigTimeFM.apk "out/$apk"
+          # Gleiche Regel wie oben: nur mit festem Schlüssel als Update anbieten
+          if [ "$HAS_KEY" = true ]; then tv=BigTimeFM_FireTV.apk; else tv=BigTimeFM-FireTV-Testschluessel.apk; fi
+          cp in/firetv/firetv/BigTimeFM_FireTV.apk "out/$tv"
           (cd out && sha256sum * > SHA256SUMS)
           # Signatur, damit die App nur echte Updates installiert
           if [ -n "$SIGNING_KEY" ]; then

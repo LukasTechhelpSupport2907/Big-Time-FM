@@ -57,8 +57,12 @@ public class AlarmReceiver extends BroadcastReceiver {
     }
 
     static void schedule(Context c, long at) {
-        AlarmManager alarms = c.getSystemService(AlarmManager.class);
+        AlarmManager alarms = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         PendingIntent p = PendingIntent.getBroadcast(c, 1, new Intent(c, AlarmReceiver.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        if (android.os.Build.VERSION.SDK_INT < 23) {
+            alarms.setExact(AlarmManager.RTC_WAKEUP, at, p);
+            return;
+        }
         try {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
         } catch (SecurityException e) {

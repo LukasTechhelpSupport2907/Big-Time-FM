@@ -2,7 +2,12 @@
 //! Jeder Start bekommt eine Generationsnummer; alte Threads beenden sich selbst.
 use super::dsp::{Dsp, Sound};
 use super::icy::IcyReader;
+#[cfg(not(firetv))]
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+#[cfg(not(firetv))]
+type Stream = cpal::Stream;
+#[cfg(firetv)]
+type Stream = super::track::Track;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -344,7 +349,7 @@ struct Output {
     /// ob das gewünschte Gerät zuletzt angeschlossen war
     present: bool,
     checked: Instant,
-    _stream: cpal::Stream,
+    _stream: Stream,
 }
 
 #[derive(Clone)]
@@ -357,6 +362,7 @@ struct Feed {
     sound: Arc<Sound>,
 }
 
+#[cfg(not(firetv))]
 fn build<T: cpal::SizedSample + cpal::FromSample<f32>>(
     device: &cpal::Device,
     config: cpal::StreamConfig,
@@ -399,10 +405,12 @@ fn build<T: cpal::SizedSample + cpal::FromSample<f32>>(
     )
 }
 
+#[cfg(not(firetv))]
 fn device_name(device: &cpal::Device) -> Option<String> {
     device.description().ok().map(|d| d.name().trim().to_string()).filter(|n| !n.is_empty())
 }
 
+#[cfg(not(firetv))]
 /// Alle angeschlossenen Ausgabegeräte. Kann kurz blockieren.
 pub fn output_devices() -> Vec<String> {
     let Ok(devices) = cpal::default_host().output_devices() else { return Vec::new() };
@@ -418,6 +426,42 @@ pub fn output_devices() -> Vec<String> {
     names
 }
 
+/// Auf dem Fernseher bestimmt das System, wo der Ton herauskommt.
+#[cfg(firetv)]
+pub fn output_devices() -> Vec<String> {
+    Vec::new()
+}
+
+#[cfg(firetv)]
+fn open_track(source_rate: u32, feed: Feed) -> Result<(Stream, u32, bool), String> {
+    let mut dsp = Dsp::new(source_rate);
+    let mut mix: Vec<f32> = Vec::new();
+    let error = feed.error.clone();
+    let track = super::track::Track::open(source_rate, error, move |data| {
+        data.fill(0);
+        if feed.current.load(Ordering::Relaxed) != feed.generation {
+            return;
+        }
+        let v = f32::from_bits(feed.volume.load(Ordering::Relaxed)).powi(2);
+        dsp.prepare(&feed.sound);
+        mix.clear();
+        {
+            // Sperre nicht über die Rechnerei halten
+            let mut q = feed.queue.lock().unwrap();
+            let n = q.len().min(data.len() / 2);
+            mix.extend(q.drain(..n).flatten());
+        }
+        for (out, [l, r]) in data.chunks_exact_mut(2).zip(mix.as_chunks::<2>().0) {
+            let (l, r) = dsp.frame(*l, *r, v);
+            out[0] = (l.clamp(-1.0, 1.0) * 32767.0) as i16;
+            out[1] = (r.clamp(-1.0, 1.0) * 32767.0) as i16;
+        }
+        dsp.publish(&feed.sound);
+    })?;
+    Ok((track, source_rate, false))
+}
+
+#[cfg(not(firetv))]
 fn find(host: &cpal::Host, name: &str) -> Option<cpal::Device> {
     if name.is_empty() {
         return None;
@@ -425,6 +469,7 @@ fn find(host: &cpal::Host, name: &str) -> Option<cpal::Device> {
     host.output_devices().ok()?.find(|d| device_name(d).as_deref() == Some(name))
 }
 
+#[cfg(not(firetv))]
 fn open_on(host: cpal::Host, wanted: &str, source_rate: u32, feed: &Feed) -> Result<(cpal::Stream, u32, bool), String> {
     let chosen = find(&host, wanted);
     let fallback = !wanted.is_empty() && chosen.is_none();
@@ -457,17 +502,23 @@ impl Output {
             sound: player.sound.clone(),
             generation,
         };
-        // Standardweg des Systems (PulseAudio, WASAPI, AAudio)
-        let first = cpal::default_host();
-        let name = first.id().to_string();
-        let wanted = player.device();
-        let opened = open_on(first, &wanted, source_rate, &feed).map(|s| (s, name));
-        // Linux ohne Tonserver: direkt ALSA
-        #[cfg(target_os = "linux")]
-        let opened = opened.or_else(|_| {
-            let alsa = cpal::host_from_id(cpal::HostId::Alsa).map_err(|e| e.to_string())?;
-            open_on(alsa, &wanted, source_rate, &feed).map(|s| (s, "ALSA".to_string())).map_err(|e| e.to_string())
-        });
+        #[cfg(firetv)]
+        let (opened, wanted) = (open_track(source_rate, feed.clone()).map(|s| (s, "Fire TV".to_string())), String::new());
+        #[cfg(not(firetv))]
+        let (opened, wanted) = {
+            // Standardweg des Systems (PulseAudio, WASAPI, AAudio)
+            let first = cpal::default_host();
+            let name = first.id().to_string();
+            let wanted = player.device();
+            let opened = open_on(first, &wanted, source_rate, &feed).map(|s| (s, name));
+            // Linux ohne Tonserver: direkt ALSA
+            #[cfg(target_os = "linux")]
+            let opened = opened.or_else(|_| {
+                let alsa = cpal::host_from_id(cpal::HostId::Alsa).map_err(|e| e.to_string())?;
+                open_on(alsa, &wanted, source_rate, &feed).map(|s| (s, "ALSA".to_string())).map_err(|e| e.to_string())
+            });
+            (opened, wanted)
+        };
         let ((stream, rate, fallback), name) = opened.map_err(|e| format!("Audio: {e}"))?;
         let name = if fallback || wanted.is_empty() { name } else { wanted.clone() };
         Ok(Self {

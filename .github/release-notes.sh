@@ -16,6 +16,7 @@ Livestream, Sendeplan mit Erinnerungen, Equalizer und Twitch in einer App.
 | Gerät | Datei |
 |---|---|
 | 📱 Android ab 8.0 | [**$APK**]($D/$APK) |
+| 📺 Fire TV (ab Fire OS 5, nicht Vega OS) | [**BigTimeFM_FireTV.apk**]($D/BigTimeFM_FireTV.apk) |
 | 🪟 Windows 10 / 11 | [**BigTimeFM-Setup.exe**]($D/BigTimeFM-Setup.exe) |
 | 🐧 Debian, Ubuntu, Kali | [**$DEB**]($D/$DEB) |
 | 🐧 Andere Linux-Systeme | [**BigTimeFM-x86_64.AppImage**]($D/BigTimeFM-x86_64.AppImage) |
