@@ -41,3 +41,21 @@ pub use desktop::*;
 pub mod android;
 #[cfg(target_os = "android")]
 pub use android::*;
+
+/// Kurze Zeile ins Systemprotokoll der Fire-TV-Version (`adb logcat -s RadioTV`).
+#[cfg(firetv)]
+pub fn tv_log(text: &str) {
+    #[cfg(target_os = "android")]
+    {
+        #[link(name = "log")]
+        unsafe extern "C" {
+            fn __android_log_write(prio: i32, tag: *const std::ffi::c_char, text: *const std::ffi::c_char) -> i32;
+        }
+        if let Ok(text) = std::ffi::CString::new(text) {
+            // 4 = Info
+            unsafe { __android_log_write(4, c"RadioTV".as_ptr(), text.as_ptr()) };
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    eprintln!("RadioTV: {text}");
+}

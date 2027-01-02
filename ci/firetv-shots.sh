@@ -17,6 +17,9 @@ sleep 45; alive start; snap start
 key 23 12; alive abspielen; snap abspielen
 adb logcat -d | grep -iE 'AudioTrack' | tail -5
 for k in 20 20 22 22 19 21; do key $k 2; done; alive steuerkreuz; snap steuerkreuz
+# Die Auswahl muss der Fernbedienung wirklich folgen: mindestens drei verschiedene Stellen
+adb logcat -d -s RadioTV | tr -d '\r' | grep -o 'Fokus .*' | tee out/shots/firetv-$api-fokus.txt
+[ "$(sort -u out/shots/firetv-$api-fokus.txt | wc -l)" -ge 3 ] || { echo "Fernbedienung bewegt die Auswahl nicht"; exit 1; }
 key 85 4; alive medientaste
 key 4 4; key 4 4; alive zurueck
 adb shell am start -n de.bigtimefm.app/de.bigtimefm.app.Icon_standard; sleep 8; alive erneut; snap erneut

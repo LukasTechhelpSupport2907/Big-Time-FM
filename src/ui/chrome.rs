@@ -191,12 +191,21 @@ impl App {
                         ui.set_width(40.0);
                         label(ui, percent, regular(12.0), p.muted);
                     });
+                    let before = self.data.volume;
                     let slider = egui::Slider::new(&mut self.data.volume, 0.0..=1.0).show_value(false);
-                    if ui.add(slider).on_hover_text("Lautstärke").changed() {
+                    let r = ui.add(slider).on_hover_text("Lautstärke");
+                    let step = slider_keys(&r, false);
+                    if step != 0.0 {
+                        self.data.volume = (before + step * 0.05).clamp(0.0, 1.0);
+                    }
+                    if r.changed() || step != 0.0 {
                         self.save_soon();
                     }
                 }
-                self.speaker_button(ui);
+                // Am Fernseher bestimmt das Gerät selbst, wo der Ton herauskommt
+                if !cfg!(firetv) {
+                    self.speaker_button(ui);
+                }
             });
         });
     }
@@ -315,18 +324,28 @@ impl App {
             self.engine.player.stop(false);
         }
         // Ohne ausgewählten Knopf landet der erste Druck auf dem Steuerkreuz auf „Abspielen“
-        if cfg!(target_os = "android") && free && pressed(&[Key::ArrowUp, Key::ArrowDown, Key::ArrowLeft, Key::ArrowRight, Key::Enter]) {
+        if cfg!(any(target_os = "android", firetv)) && free && pressed(&[Key::ArrowUp, Key::ArrowDown, Key::ArrowLeft, Key::ArrowRight, Key::Enter]) {
             ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("fokus_play"), true));
         }
     }
 
     /// Deutlicher Rahmen um den gewählten Knopf, damit man ihn am Fernseher sieht.
     pub(super) fn focus_ring(&self, ui: &Ui) {
-        if !cfg!(target_os = "android") {
+        if !cfg!(any(target_os = "android", firetv)) {
             return;
         }
         let ctx = ui.ctx();
         let Some(r) = ctx.memory(|m| m.focused()).and_then(|id| ctx.read_response(id)) else { return };
+        #[cfg(firetv)]
+        {
+            // Fürs Protokoll: was ist gerade ausgewählt? Der Fernseher-Test liest das mit.
+            let spot = (r.rect.center().x.round() as i32, r.rect.center().y.round() as i32);
+            let key = egui::Id::unique("fokus_ort");
+            if ctx.data(|d| d.get_temp::<(i32, i32)>(key)) != Some(spot) {
+                ctx.data_mut(|d| d.insert_temp(key, spot));
+                platform::tv_log(&format!("Fokus {} {}", spot.0, spot.1));
+            }
+        }
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("fokusrahmen"));
         ctx.layer_painter(layer).rect_stroke(r.rect.expand(3.0), 8.0, Stroke::new(2.5, self.accent), egui::StrokeKind::Outside);
     }
@@ -434,7 +453,10 @@ impl App {
             let theme = self.eased(self.theme_since, 0.35);
             ui.set_opacity(enter * (0.3 + 0.7 * theme));
             ui.add_space((1.0 - enter) * 18.0);
-            egui::ScrollArea::vertical().id_salt(self.tab as u8).auto_shrink(false).show(ui, |ui| self.page(ui));
+            egui::ScrollArea::vertical().id_salt(self.tab as u8).auto_shrink(false).show(ui, |ui| {
+                self.page(ui);
+                follow_focus(ui);
+            });
         });
         self.toast(ui);
         self.splash(ui);
@@ -453,5 +475,70 @@ impl App {
                 ui.add(egui::Label::new(egui::RichText::new(text).font(medium(13.0))).wrap());
             });
         });
+    }
+}
+
+/// Fernbedienung: Die Seite folgt der Auswahl. Ohne das wandert der gewählte Knopf unten
+/// aus dem Bild und es sieht aus, als ginge nichts mehr. Bleibt die Auswahl bei Hoch oder
+/// Runter stehen, wird geblättert, damit man auch Text ohne Knöpfe erreicht.
+fn follow_focus(ui: &mut Ui) {
+    if !cfg!(any(target_os = "android", firetv)) {
+        return;
+    }
+    let ctx = ui.ctx().clone();
+    let focused = ctx.memory(|m| m.focused());
+    let last_key = egui::Id::unique("fokus_zuletzt");
+    let last: Option<Option<egui::Id>> = ctx.data(|d| d.get_temp(last_key));
+    ctx.data_mut(|d| d.insert_temp(last_key, focused));
+    let wait_key = egui::Id::unique("fokus_blaettern");
+    if focused != last.flatten() {
+        ctx.data_mut(|d| d.remove_temp::<(f32, u8)>(wait_key));
+        // Nur abgeschnittene Knöpfe liegen im Rollbereich außerhalb des Bildes
+        if let Some(r) = focused.and_then(|id| ctx.read_response(id))
+            && !r.interact_rect.expand(1.0).contains_rect(r.rect)
+        {
+            ui.scroll_to_rect(r.rect.expand(40.0), None);
+            ctx.request_repaint();
+        }
+        return;
+    }
+    // Die neue Auswahl steht erst im nächsten Bild fest: kurz abwarten
+    if let Some((step, frames)) = ctx.data(|d| d.get_temp::<(f32, u8)>(wait_key)) {
+        if frames == 0 {
+            ctx.data_mut(|d| d.remove_temp::<(f32, u8)>(wait_key));
+            ui.scroll_with_delta(vec2(0.0, step));
+        } else {
+            ctx.data_mut(|d| d.insert_temp(wait_key, (step, frames - 1)));
+        }
+        ctx.request_repaint();
+    }
+    let (up, down) = ui.input(|i| (i.key_pressed(egui::Key::ArrowUp), i.key_pressed(egui::Key::ArrowDown)));
+    let on_slider = ctx.data(|d| d.get_temp::<u64>(egui::Id::unique("regler_aktiv"))) == Some(ctx.cumulative_pass_nr());
+    if (up || down) && !on_slider {
+        let step: f32 = if up { 220.0 } else { -220.0 };
+        ctx.data_mut(|d| d.insert_temp(wait_key, (step, 1u8)));
+        ctx.request_repaint();
+    }
+}
+
+/// Pfeiltasten auf einem Regler: +1, -1 oder 0. Die eingebauten Schritte von egui sind so
+/// fein, dass sie beim Runden wieder verschwinden; mit der Fernbedienung ginge nichts voran.
+pub(super) fn slider_keys(r: &egui::Response, vertical: bool) -> f32 {
+    if !r.has_focus() {
+        return 0.0;
+    }
+    // Hoch/Runter verstellt hier den Regler, dann darf die Seite nicht blättern
+    if vertical {
+        let pass = r.ctx.cumulative_pass_nr();
+        r.ctx.data_mut(|d| d.insert_temp(egui::Id::unique("regler_aktiv"), pass));
+    }
+    let (more, less) = if vertical { (egui::Key::ArrowUp, egui::Key::ArrowDown) } else { (egui::Key::ArrowRight, egui::Key::ArrowLeft) };
+    r.ctx.input(|i| i.num_presses(more) as f32 - i.num_presses(less) as f32)
+}
+
+impl super::App {
+    /// Der Spruch passt zum selben Anlass wie das Logo.
+    pub(super) fn slogan(&self) -> &'static str {
+        season::chosen(&self.data.logo, chrono::Local::now().date_naive()).slogan()
     }
 }

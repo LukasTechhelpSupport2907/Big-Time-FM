@@ -269,9 +269,13 @@ impl App {
                         let slider = egui::Slider::new(&mut value, -EQ_RANGE..=EQ_RANGE).vertical().show_value(false).step_by(1.0);
                         let moved = ui.horizontal(|ui| {
                             ui.add_space(((column - ui.spacing().interact_size.y) / 2.0).max(0.0));
-                            ui.add(slider).changed()
+                            ui.add(slider)
                         });
-                        if moved.inner {
+                        let step = super::chrome::slider_keys(&moved.inner, true);
+                        if step != 0.0 {
+                            self.data.eq[i] = (self.data.eq[i].round() + step).clamp(-EQ_RANGE, EQ_RANGE);
+                            changed = true;
+                        } else if moved.inner.changed() && (moved.inner.dragged() || moved.inner.clicked()) {
                             self.data.eq[i] = value;
                             changed = true;
                         }
@@ -282,8 +286,18 @@ impl App {
         });
         card(ui, p, "Mehr Lautstärke", |ui| {
             ui.spacing_mut().slider_width = (ui.available_width() - 80.0).max(120.0);
-            let slider = egui::Slider::new(&mut self.data.boost, 0.0..=EQ_RANGE).step_by(1.0).fixed_decimals(0).suffix(" dB");
-            changed |= ui.add(slider).changed();
+            let before = self.data.boost.round();
+            ui.horizontal(|ui| {
+                // Ohne Zahlenfeld: das wäre am Fernseher eine eigene Station mit Tastatur
+                let slider = egui::Slider::new(&mut self.data.boost, 0.0..=EQ_RANGE).step_by(1.0).show_value(false);
+                let r = ui.add(slider);
+                let step = super::chrome::slider_keys(&r, false);
+                if step != 0.0 {
+                    self.data.boost = (before + step).clamp(0.0, EQ_RANGE);
+                }
+                changed |= r.changed() || step != 0.0;
+                label(ui, format!("{:.0} dB", self.data.boost), medium(13.0), p.text);
+            });
             label(ui, "Hebt leise Wiedergabe an. Ein Begrenzer verhindert hartes Übersteuern, hohe Werte klingen aber gepresster.", regular(12.0), p.muted);
         });
         if changed {

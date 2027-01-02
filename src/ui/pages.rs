@@ -145,7 +145,7 @@ impl App {
                             ui.painter().rect_filled(r, 6.0, p.raised.gamma_multiply(pulse));
                         }
                     } else {
-                        label(ui, "Die biggesten Beats im Netz", display(30.0), p.text);
+                        label(ui, self.slogan(), display(30.0), p.text);
                     }
                     ui.set_opacity(before);
                     ui.add_space(10.0);
@@ -230,7 +230,7 @@ impl App {
         let p = self.pal();
         let career = self.career.clone();
         card(ui, p, "", |ui| {
-            label(ui, "Die biggesten Beats im Netz", medium(13.0), self.accent);
+            label(ui, self.slogan(), medium(13.0), self.accent);
             label(ui, "Werde Teil unseres Teams", display(30.0), p.text);
             label(ui, &career.intro, regular(15.0), p.muted);
             ui.add_space(10.0);
@@ -366,7 +366,7 @@ impl App {
     fn info(&mut self, ui: &mut Ui) {
         let p = self.pal();
         card(ui, p, "Über BigTimeFM", |ui| {
-            label(ui, "BigTimeFM – Die biggesten Beats im Netz", display(22.0), p.text);
+            label(ui, format!("BigTimeFM – {}", self.slogan()), display(22.0), p.text);
             label(ui, "Ein Webradio mit Live-Sendungen, Wunschbox und eigener Community.", regular(14.0), p.muted);
             ui.add_space(6.0);
             self.link_row(ui, &LINKS);

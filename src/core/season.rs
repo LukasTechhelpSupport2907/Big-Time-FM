@@ -22,6 +22,20 @@ impl Logo {
     pub fn id(self) -> &'static str {
         ["standard", "winter", "weihnachten", "silvester", "fruehling", "ostern", "sommer", "herbst", "halloween"][self as usize]
     }
+    /// Spruch des Senders, passend zum Anlass.
+    pub fn slogan(self) -> &'static str {
+        [
+            "Die biggesten Beats im Netz",
+            "Die biggesten Beats für kalte Tage",
+            "Die weihnachtlichsten Beats im Netz",
+            "Die biggesten Beats ins neue Jahr",
+            "Die biggesten Beats im Frühling",
+            "Die biggesten Beats im Osternest",
+            "Die heißesten Beats im Netz",
+            "Die biggesten Beats im goldenen Herbst",
+            "Die schaurigsten Beats im Netz",
+        ][self as usize]
+    }
     pub fn name(self) -> &'static str {
         ["Standard", "Winter", "Weihnachten", "Silvester", "Frühling", "Ostern", "Sommer", "Herbst", "Halloween"][self as usize]
     }

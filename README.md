@@ -17,6 +17,20 @@
 
 </div>
 
+## 📦 Downloads – immer die neueste Version
+
+Die Installationsdateien liegen im Repository unter **Releases**. Diese Links laden immer die aktuelle Fassung:
+
+| Gerät | Direkt herunterladen |
+|---|---|
+| 📱 Android-Handy und -Tablet | [BigTimeFM.apk](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases/latest/download/BigTimeFM.apk) |
+| 📺 Fire TV (Fire OS, mit Fernbedienung) | [BigTimeFM_FireTV.apk](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases/latest/download/BigTimeFM_FireTV.apk) |
+| 🪟 Windows 10 / 11 | [BigTimeFM-Setup.exe](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases/latest/download/BigTimeFM-Setup.exe) |
+| 🐧 Debian, Ubuntu, Kali | [bigtimefm_amd64.deb](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases/latest/download/bigtimefm_amd64.deb) |
+| 🐧 Andere Linux-Systeme | [BigTimeFM-x86_64.AppImage](https://github.com/LukasTechhelpSupport2907/Big-Time-FM/releases/latest/download/BigTimeFM-x86_64.AppImage) |
+
+**Fire TV:** Steuerkreuz bewegt die Auswahl, die Mitte-Taste wählt, bei Reglern ändern Links/Rechts (beim Equalizer Hoch/Runter) den Wert. Nicht für neuere Fire TVs mit Vega OS – die führen keine APKs aus.
+
 ## ✨ Funktionen
 
 | | |
